@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.test.app.democode.architecture.ArchActivity
 import com.test.app.democode.binder.AidlActivity
 import com.test.app.democode.handler.HandlerActivity
+import com.test.app.democode.ndk.NdkActivity
 import com.test.app.democode.pms.PmsActivity
 
 class MainActivity : AppCompatActivity() {
@@ -71,6 +72,9 @@ private fun ActivityListScreen() {
         }
         ActivityListItem(title = "PMS 机制：应用列表、Intent、安装与卸载") {
             context.startActivity(Intent(context, PmsActivity::class.java))
+        }
+        ActivityListItem(title = "NDK / JNI：静态注册、动态注册、线程与回调") {
+            context.startActivity(Intent(context, NdkActivity::class.java))
         }
     }
 }

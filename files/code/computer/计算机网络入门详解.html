@@ -1,0 +1,2727 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计算机网络入门详解 · IP、端口、DNS、TCP 与代理</title>
+<meta name="description" content="面向有编程基础、但网络知识零散的人：用一张全局地图讲清 IP、端口、DNS、TCP/UDP、HTTP/HTTPS、代理、NAT 与排查工具。">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem('netdoc-theme');
+    var theme = saved || 'dark';
+    document.documentElement.dataset.theme = theme;
+  } catch (e) {}
+})();
+</script>
+<style>
+/* ============ tokens ============ */
+:root {
+  --bg: #f7f5f0;
+  --bg-elev: #fbfaf6;
+  --surface: #ffffff;
+  --surface-2: #f1eee7;
+  --ink: #1c1d21;
+  --ink-2: #4d5159;
+  --muted: #7a7e87;
+  --line: #e3dfd5;
+  --accent: #b42318;
+  --accent-2: #8f1d14;
+  --accent-soft: #f8e7e3;
+  --teal: #0f766e;
+  --teal-soft: #e3f2ef;
+  --amber: #a15c07;
+  --amber-soft: #fbf0dd;
+  --blue: #1e4fa3;
+  --blue-soft: #e8eef9;
+  --violet: #7c3aed;
+  --violet-soft: #f1e8fd;
+  --code-bg: #141519;
+  --code-bar: #1b1c21;
+  --code-ink: #e8e6e0;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --shadow: 0 1px 2px rgba(28,29,33,.04), 0 10px 32px rgba(28,29,33,.06);
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+}
+[data-theme="dark"] {
+  --bg: #0f1420;
+  --bg-elev: #121827;
+  --surface: #171e2e;
+  --surface-2: #1d2639;
+  --ink: #dbe4f3;
+  --ink-2: #b6c4dd;
+  --muted: #8fa1c0;
+  --line: #2c3a55;
+  --accent: #4f8cff;
+  --accent-2: #c084fc;
+  --accent-soft: #182a4a;
+  --teal: #22d3ee;
+  --teal-soft: #0e2f38;
+  --amber: #fbbf24;
+  --amber-soft: #2a2412;
+  --blue: #7db0ff;
+  --blue-soft: #16233f;
+  --violet: #c084fc;
+  --violet-soft: #221a3a;
+  --code-bg: #0c111c;
+  --code-bar: #111827;
+  --code-ink: #dbe4f3;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 36px rgba(0,0,0,.3);
+}
+[data-theme="dark"] body {
+  background: #0f1420;
+  background-image:
+    radial-gradient(900px 520px at 82% -8%, rgba(79,140,255,.16), transparent 65%),
+    radial-gradient(700px 420px at 8% 6%, rgba(192,132,252,.10), transparent 60%);
+}
+[data-theme="dark"] .sidebar { background: #121827; }
+[data-theme="dark"] .brand-mark { background: #4f8cff; color: #0f1420; }
+[data-theme="dark"] .hero h1 {
+  background: linear-gradient(92deg, #7db0ff 0%, #c084fc 55%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme="dark"] .hero h1 em { color: transparent; }
+[data-theme="dark"] .hero-net { opacity: .2; color: #4f8cff; }
+[data-theme="dark"] th { color: #22d3ee; }
+[data-theme="dark"] tbody tr:nth-child(even) td { background: #141b2b; }
+[data-theme="dark"] tbody tr:hover { background: rgba(79,140,255,.06); }
+[data-theme="dark"] code { color: #7dd3fc; background: #0c111c; }
+[data-theme="dark"] .chapter-num { color: #4f8cff; opacity: .45; }
+[data-theme="dark"] h3::before { background: #22d3ee; }
+[data-theme="dark"] .callout { background: #171e2e; }
+[data-theme="dark"] .lead { background: rgba(23,30,46,.72); }
+[data-theme="dark"] .toc a.active { border-color: rgba(79,140,255,.35); }
+[data-theme="dark"] .copy { color: #8fa1c0; border-color: #2c3a55; }
+[data-theme="dark"] .copy:hover { color: #dbe4f3; border-color: #4f8cff; }
+
+/* ============ base ============ */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image: radial-gradient(1100px 520px at 88% -8%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--accent-soft); color: var(--accent-2); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--accent-2); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+img, svg { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
+
+/* ============ progress ============ */
+#progress {
+  position: fixed; inset: 0 auto auto 0;
+  height: 3px; width: 0;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  z-index: 200;
+}
+
+/* ============ layout ============ */
+.layout {
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.sidebar {
+  position: sticky; top: 0;
+  height: 100vh;
+  display: flex; flex-direction: column; gap: 22px;
+  padding: 26px 20px 24px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 82%, var(--surface));
+  backdrop-filter: blur(14px);
+  z-index: 90;
+}
+.brand { display: flex; align-items: center; gap: 12px; padding: 0 6px; }
+.brand-mark {
+  width: 36px; height: 36px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 11px;
+  background: var(--ink); color: var(--bg);
+  font-family: var(--font-serif); font-size: 17px; font-weight: 700;
+}
+.brand-name { font-size: 14px; font-weight: 650; letter-spacing: .01em; }
+.brand-sub { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.side-label {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--muted);
+  padding: 0 10px; margin-bottom: -12px;
+}
+.toc { display: grid; gap: 1px; }
+.toc a {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 13px; line-height: 1.45;
+  border: 1px solid transparent;
+  transition: background .15s ease, color .15s ease;
+}
+.toc .n {
+  flex: none; width: 20px;
+  font-family: var(--font-mono); font-size: 10.5px; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.toc a:hover { background: var(--surface-2); color: var(--ink); }
+.toc a.active {
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  border-color: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.toc a.active .n { color: var(--accent); }
+.side-foot { margin-top: auto; display: grid; gap: 10px; padding: 16px 6px 0; border-top: 1px solid var(--line); }
+.side-actions { display: flex; gap: 8px; }
+.icon-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 9px;
+  background: var(--surface); color: var(--ink-2);
+  font-family: inherit; font-size: 12px; cursor: pointer;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.icon-btn svg { width: 14px; height: 14px; }
+.side-note { font-size: 11px; color: var(--muted); line-height: 1.6; padding: 0 3px; }
+
+.main { min-width: 0; padding: 0 clamp(20px, 5vw, 64px) 96px; }
+.wrap { max-width: 54rem; margin: 0 auto; }
+
+/* ============ hero ============ */
+.hero { position: relative; padding: clamp(52px, 7vw, 92px) 0 clamp(34px, 5vw, 52px); border-bottom: 1px solid var(--line); overflow: hidden; }
+.hero-net {
+  position: absolute; right: -70px; top: -30px;
+  width: min(520px, 52vw); height: auto;
+  color: var(--accent); opacity: .13; pointer-events: none;
+}
+.kicker {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--accent);
+}
+.kicker::before { content: ""; width: 26px; height: 1px; background: var(--accent); }
+.hero h1 {
+  position: relative;
+  font-family: var(--font-serif); font-weight: 700;
+  font-size: clamp(40px, 6vw, 66px); line-height: 1.12; letter-spacing: -.02em;
+  margin: 20px 0 18px; max-width: 12em;
+}
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .sub { position: relative; max-width: 38em; margin: 0 0 8px; font-size: clamp(16.5px, 2vw, 20px); line-height: 1.75; color: var(--ink-2); }
+.hero .meta {
+  position: relative;
+  display: flex; flex-wrap: wrap; gap: 8px 20px;
+  margin-top: 28px;
+  color: var(--muted);
+  font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .03em;
+}
+.hero .meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hero .meta i { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); flex: none; }
+.lead {
+  position: relative;
+  margin: 30px 0 0; padding: 18px 20px;
+  border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  color: var(--ink-2); font-size: 15px; line-height: 1.8;
+}
+.lead strong { color: var(--ink); }
+
+/* ============ chapter ============ */
+.chapter { padding-top: clamp(56px, 8vw, 96px); scroll-margin-top: 20px; }
+.chapter-head { display: flex; gap: 18px; align-items: flex-start; padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 30px; }
+.chapter-num {
+  flex: none; min-width: 64px;
+  font-family: var(--font-serif); font-weight: 700;
+  font-size: clamp(40px, 5vw, 52px); line-height: .95;
+  color: var(--accent); opacity: .3;
+  font-variant-numeric: tabular-nums;
+}
+.chapter-head h2 { margin: 0 0 6px; font-size: clamp(25px, 3.4vw, 34px); line-height: 1.25; letter-spacing: -.01em; }
+.chapter-sub { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+h3 {
+  display: flex; align-items: center; gap: 10px;
+  margin: 44px 0 14px; font-size: 20px; line-height: 1.4; letter-spacing: -.005em;
+}
+h3::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+h4 { margin: 28px 0 10px; font-size: 16.5px; line-height: 1.5; }
+p { margin: 0 0 16px; }
+p:last-child { margin-bottom: 0; }
+ul, ol { margin: 0 0 18px; padding-left: 1.4em; }
+li { margin: 4px 0; }
+li::marker { color: var(--accent); }
+strong { font-weight: 650; }
+.muted { color: var(--muted); }
+.small { font-size: 13.5px; }
+
+/* ============ cards ============ */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin: 22px 0 26px; }
+.card {
+  position: relative;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 18px 18px 17px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--accent); opacity: .55; }
+.card .k { display: block; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; color: var(--accent); margin-bottom: 7px; }
+.card p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+
+/* ============ callout ============ */
+.callout {
+  --cl: var(--accent);
+  --cl-soft: var(--accent-soft);
+  margin: 22px 0; padding: 15px 18px 15px 19px;
+  border: 1px solid var(--line); border-left: 3px solid var(--cl);
+  border-radius: 0 12px 12px 0;
+  background: var(--surface);
+}
+.callout.tip { --cl: var(--teal); --cl-soft: var(--teal-soft); }
+.callout.warn { --cl: var(--amber); --cl-soft: var(--amber-soft); }
+.callout.note { --cl: var(--blue); --cl-soft: var(--blue-soft); }
+.callout .label {
+  display: block; margin-bottom: 4px;
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--cl);
+}
+.callout p { margin: 0; font-size: 14.5px; line-height: 1.75; color: var(--ink-2); }
+.callout p + p { margin-top: 8px; }
+.callout strong { color: var(--ink); }
+
+/* ============ code ============ */
+code {
+  font-family: var(--font-mono); font-size: .88em;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: .08em .4em;
+  overflow-wrap: anywhere;
+}
+.code { margin: 18px 0 24px; border-radius: 12px; overflow: hidden; border: 1px solid #26272d; background: var(--code-bg); }
+.code-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 7px 12px;
+  background: var(--code-bar);
+  color: #8b8f98;
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+}
+.copy {
+  border: 1px solid #363840; background: transparent; color: #b8bcc4;
+  font-family: inherit; font-size: 10.5px; letter-spacing: .05em;
+  padding: 3px 9px; border-radius: 6px; cursor: pointer;
+  transition: color .15s ease, border-color .15s ease;
+}
+.copy:hover { color: #fff; border-color: #6a6e78; }
+.code pre { margin: 0; padding: 15px 17px; overflow-x: auto; color: var(--code-ink); font-size: 13px; line-height: 1.65; }
+.code pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; white-space: pre; }
+.cmt { color: #7f8792; }
+.cmd { color: #9cdcfe; }
+.str { color: #ce9178; }
+
+/* ============ tables ============ */
+.table-wrap {
+  margin: 20px 0 26px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); overflow-x: auto;
+}
+table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); color: var(--ink-2); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent) 2.5%, transparent); }
+td code { white-space: nowrap; }
+.table-wrap.compact table { font-size: 13.5px; }
+.table-wrap.compact th, .table-wrap.compact td { padding: 8px 12px; }
+
+/* ============ flow / diagram ============ */
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 22px 0; }
+.flow .node {
+  flex: 1 1 130px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; box-shadow: var(--shadow);
+  font-size: 13px; line-height: 1.5;
+}
+.flow .node .t { display: block; font-weight: 650; font-size: 13.5px; }
+.flow .node .d { display: block; margin-top: 3px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; overflow-wrap: anywhere; }
+.flow .arrow { flex: 0 0 24px; display: grid; place-items: center; color: var(--accent); font-size: 17px; }
+.flow .node.accent { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+
+.diagram {
+  margin: 22px 0; padding: 18px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.diagram pre {
+  margin: 0; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.7;
+  color: var(--ink-2);
+}
+.diagram .cap { margin: 12px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+.packet { display: flex; flex-wrap: wrap; margin: 20px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.packet .seg { padding: 12px 14px; font-family: var(--font-mono); font-size: 12px; border-right: 1px solid var(--line); text-align: center; }
+.packet .seg:last-child { border-right: 0; }
+.packet .eth { background: var(--surface-2); color: var(--muted); }
+.packet .ip { background: var(--accent-soft); color: var(--accent-2); }
+.packet .tcp { background: var(--teal-soft); color: var(--teal); }
+.packet .http { flex: 1; background: var(--surface); color: var(--ink); font-weight: 600; }
+
+/* steps */
+.steps { list-style: none; margin: 22px 0; padding: 0; counter-reset: step; }
+.steps > li { position: relative; padding: 0 0 20px 44px; counter-increment: step; }
+.steps > li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute; left: 0; top: 3px;
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--surface); border: 1px solid var(--line);
+  color: var(--accent); font-family: var(--font-mono); font-size: 10.5px;
+}
+.steps > li::after { content: ""; position: absolute; left: 13.5px; top: 36px; bottom: 2px; width: 1px; background: var(--line); }
+.steps > li:last-child { padding-bottom: 0; }
+.steps > li:last-child::after { display: none; }
+.steps .st { display: block; font-weight: 650; font-size: 14.5px; color: var(--ink); margin-bottom: 2px; }
+.steps p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+
+/* sequence */
+.seq { margin: 22px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 18px; }
+.seq-head { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; color: var(--muted); margin-bottom: 12px; }
+.seq-row { display: grid; grid-template-columns: 76px 1fr 76px; align-items: center; gap: 10px; margin: 10px 0; font-size: 12.5px; }
+.seq-row .who { color: var(--muted); font-family: var(--font-mono); font-size: 10.5px; }
+.seq-row .who.r { text-align: right; }
+.seq-row .line { position: relative; height: 1px; background: var(--line); }
+.seq-row .line::after { content: ""; position: absolute; top: -3px; border: 3.5px solid transparent; }
+.seq-row .line.right::after { right: -1px; border-left-color: var(--accent); }
+.seq-row .line.left::after { left: -1px; border-right-color: var(--teal); }
+.seq-row .line.rtl { background: linear-gradient(90deg, var(--teal), var(--line)); }
+.seq-row .msg {
+  position: absolute; left: 50%; top: -18px; transform: translateX(-50%);
+  padding: 1px 8px; border-radius: 5px; background: var(--surface);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-2); white-space: nowrap;
+}
+
+/* ============ callout-like exercise & faq ============ */
+details.box {
+  margin: 10px 0; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); overflow: hidden;
+}
+details.box summary {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  padding: 15px 18px; cursor: pointer; list-style: none;
+  font-weight: 650; font-size: 15px; line-height: 1.6;
+}
+details.box summary::-webkit-details-marker { display: none; }
+details.box summary::after { content: "+"; flex: none; font-family: var(--font-mono); color: var(--accent); font-size: 18px; line-height: 1; }
+details.box[open] summary::after { content: "−"; }
+details.box .body { padding: 2px 18px 17px; color: var(--ink-2); font-size: 14.5px; line-height: 1.8; }
+details.box .body p:last-child { margin-bottom: 0; }
+details.exercise { border-left: 3px solid var(--accent); }
+details.faq summary .qmark { font-family: var(--font-mono); font-size: 11px; color: var(--accent); margin-right: 8px; }
+
+/* ============ filter ============ */
+.filter-bar { display: flex; align-items: center; gap: 10px; margin: 18px 0; }
+.filter-bar svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+.filter-bar input {
+  flex: 1; min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 9px;
+  background: var(--surface); color: var(--ink);
+  font-family: inherit; font-size: 13.5px;
+}
+.filter-bar input::placeholder { color: var(--muted); }
+.filter-bar input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+.filter-count { flex: none; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.port-block.hide, .term-row.hide { display: none; }
+.empty-note { display: none; padding: 18px; text-align: center; color: var(--muted); font-size: 13.5px; border: 1px dashed var(--line); border-radius: 12px; }
+.empty-note.show { display: block; }
+
+/* ============ footer ============ */
+.footer { margin-top: 80px; padding-top: 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.8; }
+.footer strong { color: var(--ink-2); }
+
+/* ============ misc ============ */
+.tags { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; }
+.tag {
+  display: inline-flex; align-items: center;
+  padding: 3px 12px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .04em;
+  border: 1px solid color-mix(in srgb, currentColor 26%, var(--line));
+}
+.tag-ip { background: var(--blue-soft); color: var(--blue); }
+.tag-port { background: var(--accent-soft); color: var(--accent); }
+.tag-dns { background: var(--teal-soft); color: var(--teal); }
+.tag-tcp { background: var(--amber-soft); color: var(--amber); }
+.tag-proxy { background: var(--violet-soft); color: var(--violet); }
+.badge {
+  display: inline-block; margin-left: 8px; vertical-align: middle;
+  padding: 1px 8px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .04em; color: var(--muted);
+  font-weight: 400;
+}
+.rule-dot { display: flex; align-items: center; gap: 14px; margin: 52px 0 0; color: var(--muted); }
+.rule-dot::before, .rule-dot::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.rule-dot span { font-family: var(--font-mono); font-size: 11px; letter-spacing: .2em; }
+.anchor-link { margin-left: 8px; font-size: 13px; color: var(--muted); text-decoration: none; opacity: 0; transition: opacity .15s ease; }
+h2:hover .anchor-link, h3:hover .anchor-link { opacity: 1; }
+.top-btn {
+  position: fixed; right: 22px; bottom: 22px; z-index: 80;
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  box-shadow: var(--shadow); cursor: pointer;
+  opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+}
+.top-btn.show { opacity: 1; pointer-events: auto; }
+.top-btn:hover { color: var(--accent); border-color: var(--accent); transform: translateY(-2px); }
+.menu-btn { display: none; }
+.scrim { display: none; }
+
+/* ============ responsive ============ */
+@media (max-width: 1020px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0;
+    width: min(320px, 86vw);
+    transform: translateX(-102%);
+    transition: transform .25s ease;
+    box-shadow: 0 0 60px rgba(0,0,0,.28);
+  }
+  body.nav-open .sidebar { transform: none; }
+  body.nav-open .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 85; }
+  .main { padding: 0 20px 84px; }
+  .menu-btn {
+    display: grid; place-items: center;
+    position: fixed; left: 16px; bottom: 18px; z-index: 80;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    box-shadow: var(--shadow); cursor: pointer;
+  }
+  .top-btn { right: 16px; bottom: 18px; }
+  .hero-net { opacity: .08; }
+}
+@media (max-width: 560px) {
+  body { font-size: 15.5px; }
+  .chapter-head { gap: 12px; }
+  .chapter-num { min-width: 48px; font-size: 38px; }
+  .flow { flex-direction: column; }
+  .flow .arrow { flex-basis: 18px; height: 18px; transform: rotate(90deg); }
+  .packet .seg { flex: 1 1 50%; }
+  .seq-row { grid-template-columns: 58px 1fr 58px; }
+  .seq-row .msg { font-size: 9.5px; }
+  th, td { padding: 8px 10px; }
+}
+
+/* ============ print ============ */
+@media print {
+  #progress, .sidebar, .menu-btn, .top-btn, .copy, .scrim, .filter-bar { display: none !important; }
+  .layout { display: block; }
+  .main { padding: 0; }
+  body { background: #fff; color: #000; font-size: 10.5pt; }
+  .chapter { padding-top: 32px; page-break-inside: auto; }
+  .chapter-head { page-break-after: avoid; }
+  .hero { padding-top: 0; }
+  .code, .diagram, .table-wrap, details.box { page-break-inside: avoid; }
+  a { color: #000; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="scrim" id="scrim"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">网</div>
+      <div>
+        <div class="brand-name">studyWithHenry</div>
+        <span class="brand-sub">Computer Networks</span>
+      </div>
+    </div>
+
+    <div class="side-label">目录 · Contents</div>
+    <nav class="toc" id="toc" aria-label="章节目录">
+      <a href="#c01"><span class="n">01</span><span>一句话版本</span></a>
+      <a href="#c02"><span class="n">02</span><span>先建立全局地图</span></a>
+      <a href="#c03"><span class="n">03</span><span>网络分层</span></a>
+      <a href="#c04"><span class="n">04</span><span>IP 地址</span></a>
+      <a href="#c05"><span class="n">05</span><span>网卡、交换机与路由器</span></a>
+      <a href="#c06"><span class="n">06</span><span>端口</span></a>
+      <a href="#c07"><span class="n">07</span><span>DNS</span></a>
+      <a href="#c08"><span class="n">08</span><span>TCP 与 UDP</span></a>
+      <a href="#c09"><span class="n">09</span><span>HTTP 与 HTTPS</span></a>
+      <a href="#c10"><span class="n">10</span><span>代理</span></a>
+      <a href="#c11"><span class="n">11</span><span>NAT、防火墙与内网穿透</span></a>
+      <a href="#c12"><span class="n">12</span><span>排查工具箱</span></a>
+      <a href="#c13"><span class="n">13</span><span>Android 开发中的网络</span></a>
+      <a href="#c14"><span class="n">14</span><span>直播、通话与游戏</span></a>
+      <a href="#c15"><span class="n">15</span><span>常见困惑 FAQ</span></a>
+      <a href="#c16"><span class="n">16</span><span>命令与配置速查</span></a>
+      <a href="#c17"><span class="n">17</span><span>术语表</span></a>
+    </nav>
+
+    <div class="side-foot">
+      <div class="side-actions">
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="切换深浅主题">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          <span id="themeLabel">深色</span>
+        </button>
+        <button class="icon-btn" id="printBtn" type="button" aria-label="打印或导出 PDF">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+          <span>打印</span>
+        </button>
+      </div>
+      <div class="side-note">离线单文件 · 无外部依赖<br>可用浏览器直接打开或导出 PDF</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="wrap">
+
+      <header class="hero" id="top">
+        <svg class="hero-net" viewBox="0 0 600 420" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="1">
+            <path d="M40 330 L150 210 L280 260 L400 130 L560 190"/>
+            <path d="M150 210 L110 90 M280 260 L260 380 M400 130 L470 40 M560 190 L520 330"/>
+            <path d="M40 330 L260 380 M400 130 L280 260"/>
+          </g>
+          <g fill="currentColor">
+            <circle cx="40" cy="330" r="5"/><circle cx="150" cy="210" r="7"/><circle cx="280" cy="260" r="5"/>
+            <circle cx="400" cy="130" r="8"/><circle cx="560" cy="190" r="5"/><circle cx="110" cy="90" r="4"/>
+            <circle cx="260" cy="380" r="4"/><circle cx="470" cy="40" r="4"/><circle cx="520" cy="330" r="4"/>
+          </g>
+        </svg>
+        <div class="kicker">Study Notes · 计算机网络</div>
+        <h1>从一次上网，看懂<em>网络全貌</em></h1>
+        <p class="sub">IP、端口、DNS、TCP、HTTP 与代理——把零散的名词接成一张能用的心智地图。</p>
+        <div class="tags" aria-label="主题">
+          <span class="tag tag-ip">IP 地址</span>
+          <span class="tag tag-port">端口</span>
+          <span class="tag tag-dns">DNS</span>
+          <span class="tag tag-tcp">TCP / UDP</span>
+          <span class="tag tag-proxy">代理</span>
+        </div>
+        <div class="meta">
+          <span><i></i>17 章</span>
+          <span><i></i>约 35 分钟</span>
+          <span><i></i>含术语表与排障速查</span>
+          <span><i></i>更新于 2026-12</span>
+        </div>
+        <div class="lead">
+          <strong>阅读建议：</strong>第一次先按顺序读第 2、6、10 章（全局地图 → 端口 → 代理），其余章节当工具书查。每个术语首次出现都会从零解释；命令以 Windows 为主，Linux / macOS 写法并列给出。
+        </div>
+      </header>
+
+      <section class="chapter" id="c01">
+        <header class="chapter-head">
+          <div class="chapter-num">01</div>
+          <div>
+            <h2>一句话版本</h2>
+            <p class="chapter-sub">如果只记六句话，记这六句。</p>
+          </div>
+        </header>
+
+        <div class="cards">
+          <article class="card"><span class="k">IP 地址</span><p>网络里每台设备的门牌号，解决“找到哪台机器”。</p></article>
+          <article class="card"><span class="k">端口</span><p>一台机器上的房间号，解决“找到机器上的哪个程序”。</p></article>
+          <article class="card"><span class="k">DNS</span><p>互联网的电话簿，把域名翻译成 IP。</p></article>
+          <article class="card"><span class="k">TCP / UDP</span><p>两种送快递的方式：一个负责签收（可靠），一个只管扔出去（快）。</p></article>
+          <article class="card"><span class="k">HTTP / HTTPS</span><p>网页和接口通信的语言；HTTPS 就是加了加密的 HTTP。</p></article>
+          <article class="card"><span class="k">代理</span><p>中间人：你不直接连目标，而是让代理替你去连。</p></article>
+        </div>
+
+        <p>整台“计算机网络”，本质上就是在解决两个问题：<strong>怎么把数据送到对的机器，怎么送到对的程序。</strong></p>
+        <aside class="callout tip">
+          <span class="label">阅读顺序</span>
+          <p>第一次读，建议先看第 2、6、10 章：先有全局地图，再吃透“端口”和“代理”这两个最容易模糊的概念。其余章节可以当字典。</p>
+        </aside>
+      </section>
+
+      <section class="chapter" id="c02">
+        <header class="chapter-head">
+          <div class="chapter-num">02</div>
+          <div>
+            <h2>先建立全局地图</h2>
+            <p class="chapter-sub">打开一个网页，背后到底发生了什么。</p>
+          </div>
+        </header>
+
+        <h3>一次 HTTPS 访问的完整旅程</h3>
+        <p>以浏览器打开 <code>https://www.baidu.com</code> 为例，背后发生的事可以拆成七步：</p>
+
+        <ol class="steps">
+          <li><span class="st">查 DNS</span><p>浏览器缓存 → 系统缓存 → hosts 文件 → DNS 服务器。拿到 IP，例如 <code>110.242.68.66</code>。</p></li>
+          <li><span class="st">建立 TCP 连接</span><p>三次握手。本机随机一个高位端口，连向服务器的 443 端口。</p></li>
+          <li><span class="st">建立 TLS 加密</span><p>校验证书、协商密钥。从这一步起，后面的内容都是密文。</p></li>
+          <li><span class="st">发送 HTTP 请求</span><p><code>GET / HTTP/1.1</code>，带上 <code>Host: www.baidu.com</code> 等请求头。</p></li>
+          <li><span class="st">服务器返回 HTTP 响应</span><p>状态码、响应头、HTML 正文。</p></li>
+          <li><span class="st">浏览器继续取资源</span><p>解析 HTML，再请求 JS / CSS / 图片；可能复用连接，也可能新建若干条。</p></li>
+          <li><span class="st">页面呈现</span><p>渲染、执行脚本，最终变成你看到的页面。</p></li>
+        </ol>
+
+        <h3>每一站落在哪个概念上</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>旅程中的步骤</th><th>用到的概念</th><th>本文对应章节</th></tr></thead>
+            <tbody>
+              <tr><td>把域名换成 IP</td><td>DNS</td><td>第 7 章</td></tr>
+              <tr><td>数据包怎么从你家到服务器</td><td>IP、交换机、路由器、NAT</td><td>第 4、5、11 章</td></tr>
+              <tr><td>找到服务器上的网站程序</td><td>端口（443）</td><td>第 6 章</td></tr>
+              <tr><td>保证数据不丢不乱</td><td>TCP</td><td>第 8 章</td></tr>
+              <tr><td>双方互相说什么</td><td>HTTP、TLS</td><td>第 9 章</td></tr>
+              <tr><td>中间有人替你转发</td><td>代理</td><td>第 10 章</td></tr>
+              <tr><td>怎么验证每一步通不通</td><td>ping / curl / netstat</td><td>第 12 章</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>核心类比总表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>概念</th><th>类比</th></tr></thead>
+            <tbody>
+              <tr><td>IP 地址</td><td>小区地址 / 楼号</td></tr>
+              <tr><td>端口</td><td>楼里的房间号</td></tr>
+              <tr><td>进程（程序）</td><td>房间里的人</td></tr>
+              <tr><td>MAC 地址</td><td>网卡的身份证号（硬件身份）</td></tr>
+              <tr><td>DNS</td><td>电话簿：名字 → 地址</td></tr>
+              <tr><td>协议</td><td>双方约定的语言和规则</td></tr>
+              <tr><td>交换机</td><td>小区内部的快递分拣员：按门牌送件</td></tr>
+              <tr><td>路由器</td><td>小区大门的值班保安：指引进出小区的路</td></tr>
+              <tr><td>TCP</td><td>打电话 + 快递签收：确认对方在、确认收到</td></tr>
+              <tr><td>UDP</td><td>寄明信片：扔出去就不管了</td></tr>
+              <tr><td>代理</td><td>跑腿员 / 中转站</td></tr>
+              <tr><td>防火墙</td><td>小区门卫：按规则放行或拦截</td></tr>
+              <tr><td>NAT</td><td>公司总机：对外只有一个号码，内部转接</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="chapter" id="c03">
+        <header class="chapter-head">
+          <div class="chapter-num">03</div>
+          <div>
+            <h2>网络分层</h2>
+            <p class="chapter-sub">为什么要把它“切”成几层。</p>
+          </div>
+        </header>
+
+        <h3>五层模型</h3>
+        <p>网络被切成若干“层”，每一层只干自己的事，靠接口向下层要服务：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>层</th><th>负责什么</th><th>常见协议</th><th>类比</th></tr></thead>
+            <tbody>
+              <tr><td><strong>应用层</strong></td><td>业务数据长什么样</td><td>HTTP、HTTPS、DNS、SSH、FTP、SMTP</td><td>信里写的内容</td></tr>
+              <tr><td><strong>传输层</strong></td><td>送到哪个程序、是否可靠</td><td>TCP、UDP</td><td>信封上写“几号房间”</td></tr>
+              <tr><td><strong>网络层</strong></td><td>送到哪台机器、怎么走</td><td>IP、ICMP、ARP</td><td>信封上写“哪栋楼”</td></tr>
+              <tr><td><strong>数据链路层</strong></td><td>局域网内一跳怎么传</td><td>以太网、Wi-Fi</td><td>快递员在小区里找楼</td></tr>
+              <tr><td><strong>物理层</strong></td><td>电信号、光信号、无线电</td><td>网线、光纤、5G</td><td>马路本身</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted">常用的“四层模型”（TCP/IP 模型）就是把底下两层合成“网络接口层”。</p>
+
+        <h3>分层带来的两个关键事实</h3>
+        <div class="grid2">
+          <div class="card"><span class="k">各层互相透明</span><p>写 HTTP 服务的人不需要知道网线是铜的还是光纤的；换 Wi-Fi 换 5G，你的网页代码一行不改。</p></div>
+          <div class="card"><span class="k">层层封装</span><p>一个 HTTP 报文发出去，会被逐层加上包头；Wireshark 能按层展开，就是因为每层都留了自己的头。</p></div>
+        </div>
+
+        <div class="packet" aria-label="数据封装示意">
+          <span class="seg eth">以太网头</span>
+          <span class="seg ip">IP 头</span>
+          <span class="seg tcp">TCP 头</span>
+          <span class="seg http">HTTP 数据</span>
+        </div>
+        <p class="small muted">从外到内：链路层帧头 → 网络层包头 → 传输层包头 → 应用层数据。收包时反向拆开。</p>
+
+        <h3>Socket 是什么</h3>
+        <p>Socket（套接字）不是新东西，只是 <strong>IP + 端口 + 传输协议</strong> 这组信息的编程抽象。</p>
+        <ul>
+          <li><code>192.168.1.10:8080 TCP</code> 就是一个 socket 地址。</li>
+          <li>Java / Kotlin 里 <code>new Socket("host", port)</code> 创建的连接，就是底层一条 TCP 连接。</li>
+          <li>“建立 socket 连接” = 底层完成了 TCP 三次握手。</li>
+        </ul>
+      </section>
+
+      <section class="chapter" id="c04">
+        <header class="chapter-head">
+          <div class="chapter-num">04</div>
+          <div>
+            <h2>IP 地址</h2>
+            <p class="chapter-sub">从 32 个二进制位，到 CIDR 的完整算法。</p>
+          </div>
+        </header>
+
+        <h3>IP 地址到底是什么：32 个二进制位</h3>
+        <p>IP 地址不是“四段数字”这么随意，它本质是 <strong>32 个二进制位（bit）</strong>：</p>
+        <div class="diagram">
+          <pre>192.168.1.10
+ = 11000000 . 10101000 . 00000001 . 00001010
+    ↑192        ↑168        ↑1         ↑10</pre>
+          <p class="cap">每 8 位一组，共 4 组；每组 0–255。</p>
+        </div>
+        <ul>
+          <li>写成 <code>192.168.1.10</code> 这种“点分十进制”，纯粹是为了让人好读。</li>
+          <li>32 位能表示约 43 亿个地址——这就是 IPv4 的总量，2019 年已经分配殆尽，所以才有了 NAT 和 IPv6。</li>
+        </ul>
+        <p>二进制与十进制的换算，按“位权”相加即可（只记 8 个数字：<code>128 64 32 16 8 4 2 1</code>）：</p>
+        <div class="table-wrap compact">
+          <table>
+            <thead><tr><th>十进制</th><th>二进制</th><th>怎么来的</th></tr></thead>
+            <tbody>
+              <tr><td>192</td><td><code>11000000</code></td><td>128 + 64</td></tr>
+              <tr><td>168</td><td><code>10101000</code></td><td>128 + 32 + 8</td></tr>
+              <tr><td>255</td><td><code>11111111</code></td><td>128+64+32+16+8+4+2+1</td></tr>
+              <tr><td>10</td><td><code>00001010</code></td><td>8 + 2</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>IPv6</strong> 是 128 位，写成八组十六进制（如 <code>2001:db8::1</code>），数量多到几乎用不完，所以理论上不再需要 NAT。</p>
+        <p>IP 地址由网络运营商或路由器分配，不是设备固有的——换个 Wi-Fi，你的 IP 就变了（怎么变的，见 4.5 节 DHCP）。</p>
+
+        <h3>IP 地址的组成：网络号 + 主机号</h3>
+        <p>任何一个 IP 地址，逻辑上都由两部分组成：</p>
+        <div class="diagram">
+          <pre>|←—————— 网络号 ——————→|←—— 主机号 ——→|
+      标识“哪个网络”          标识“网络里的哪台设备”</pre>
+        </div>
+        <p>类比：邮编 <code>210000</code> 的前几位代表城市，后几位代表街道门牌。<strong>网络号相同的设备，在同一个局域网里，可以直接互相通信；网络号不同，就必须经过路由器。</strong></p>
+        <p>但问题来了：一个 IP 地址里，从第几位开始算“主机号”？这个分界线<strong>不是固定的</strong>，而是由<strong>子网掩码</strong>（或 CIDR 前缀）指定的。所以光看 <code>192.168.1.10</code>，你不知道它属于多大的网络——必须搭配掩码一起看。</p>
+
+        <h3>子网掩码：划出网络号和主机号的分界线</h3>
+        <p>子网掩码也是 32 位，规则很简单：<strong>左边连续的 1 表示“这几位是网络号”，右边连续的 0 表示“这几位是主机号”。</strong></p>
+        <div class="diagram">
+          <pre>IP   192.168.1.10  = 11000000 10101000 00000001 00001010
+掩码 255.255.255.0 = 11111111 11111111 11111111 00000000
+                     |←——— 网络号 24 位 ———→|←主机号 8 位→|</pre>
+        </div>
+        <p><strong>判断两个 IP 是否在同一网段的方法：</strong>各自与掩码做“按位与”（AND）运算，结果相同就是同一网段。</p>
+        <div class="diagram">
+          <pre>  11000000 10101000 00000001 00001010   (192.168.1.10)
+&amp; 11111111 11111111 11111111 00000000   (255.255.255.0)
+-------------------------------------
+  11000000 10101000 00000001 00000000   = 192.168.1.0</pre>
+        </div>
+        <div class="diagram">
+          <pre>192.168.1.10  &amp; 255.255.255.0 = 192.168.1.0
+192.168.1.200 &amp; 255.255.255.0 = 192.168.1.0   → 同网段 ✔
+192.168.2.5   &amp; 255.255.255.0 = 192.168.2.0   → 不同网段 ✘</pre>
+        </div>
+        <p>一个 <code>/24</code> 网段里，有三个地址有特殊含义：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>地址</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td><code>192.168.1.0</code></td><td><strong>网络地址</strong>：代表这个网段本身，不能分配给设备</td></tr>
+              <tr><td><code>192.168.1.255</code></td><td><strong>广播地址</strong>：发给这个网段所有设备，不能分配给设备</td></tr>
+              <tr><td><code>192.168.1.1 – 192.168.1.254</code></td><td><strong>可用主机地址</strong>，共 254 个</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>默认网关通常占用第一个可用地址（<code>.1</code>），但这是<strong>约定，不是规定</strong>——网关也可以是这个网段里任何一台设备。</p>
+
+        <h3>CIDR 是什么：用“/数字”写子网掩码</h3>
+        <p><strong>CIDR = Classless Inter-Domain Routing，中文叫“无类域间路由”</strong>。它不是协议，而是一套 <strong>IP 地址的表示和分配方法</strong>。你看到的 <code>192.168.1.10/24</code> 里的 <code>/24</code>，就是 CIDR 写法。</p>
+
+        <h4>为什么会出现 CIDR</h4>
+        <p>早期互联网把地址按固定大小分“类”：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>类别</th><th>固定前缀</th><th>地址规模</th><th>问题</th></tr></thead>
+            <tbody>
+              <tr><td>A 类</td><td><code>/8</code></td><td>1677 万个</td><td>只有 128 个，分给极少数机构</td></tr>
+              <tr><td>B 类</td><td><code>/16</code></td><td>65,536 个</td><td>一个需要 300 个地址的公司也占掉 6 万多</td></tr>
+              <tr><td>C 类</td><td><code>/24</code></td><td>256 个</td><td>稍大的组织又不够用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>这种“只能按整类分配”的方式浪费了大量地址。1993 年 CIDR 出现，允许<strong>任意长度的前缀</strong>（<code>/1</code> 到 <code>/32</code> 都行），按需分配；“无类”就是指不再受 A/B/C 固定边界约束。</p>
+
+        <h4>CIDR 的三条规则</h4>
+        <ol>
+          <li><code>/n</code> 里的 <strong>n 表示前 n 位是网络号</strong>，也等于子网掩码中 1 的个数。</li>
+          <li>子网掩码可以写成点分十进制，两者一一对应。</li>
+          <li><strong>可用主机数 = 2<sup>(32−n)</sup> − 2</strong>（减掉的 2 个是网络地址和广播地址）。例如 <code>/26</code> 是 2<sup>6</sup> − 2 = 62 台。</li>
+        </ol>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>CIDR</th><th>子网掩码</th><th>二进制掩码</th><th>每个网段地址数</th></tr></thead>
+            <tbody>
+              <tr><td><code>/8</code></td><td><code>255.0.0.0</code></td><td><code>11111111.00000000.00000000.00000000</code></td><td>16,777,216</td></tr>
+              <tr><td><code>/16</code></td><td><code>255.255.0.0</code></td><td><code>11111111.11111111.00000000.00000000</code></td><td>65,536</td></tr>
+              <tr><td><code>/24</code></td><td><code>255.255.255.0</code></td><td><code>11111111.11111111.11111111.00000000</code></td><td>256</td></tr>
+              <tr><td><code>/25</code></td><td><code>255.255.255.128</code></td><td><code>…11111111.10000000</code></td><td>128</td></tr>
+              <tr><td><code>/26</code></td><td><code>255.255.255.192</code></td><td><code>…11111111.11000000</code></td><td>64</td></tr>
+              <tr><td><code>/27</code></td><td><code>255.255.255.224</code></td><td><code>…11111111.11100000</code></td><td>32</td></tr>
+              <tr><td><code>/28</code></td><td><code>255.255.255.240</code></td><td><code>…11111111.11110000</code></td><td>16</td></tr>
+              <tr><td><code>/29</code></td><td><code>255.255.255.248</code></td><td><code>…11111111.11111000</code></td><td>8</td></tr>
+              <tr><td><code>/30</code></td><td><code>255.255.255.252</code></td><td><code>…11111111.11111100</code></td><td>4</td></tr>
+              <tr><td><code>/32</code></td><td><code>255.255.255.255</code></td><td>全 1</td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>一个完整的 /26 计算例子</h4>
+        <aside class="callout note">
+          <span class="label">例题</span>
+          <p><strong>问题：</strong><code>192.168.1.70/26</code> 属于哪个子网？可用范围是多少？</p>
+        </aside>
+        <div class="diagram">
+          <pre>/26 → 主机号 6 位 → 每个子网 64 个地址（2^6）
+把 256 个地址按 64 切块：
+  192.168.1.0   – .63    (子网 0)
+  192.168.1.64  – .127   (子网 1)  ← 70 落在这一段
+  192.168.1.128 – .191   (子网 2)
+  192.168.1.192 – .255   (子网 3)
+
+所以：
+  网络地址   = 192.168.1.64
+  广播地址   = 192.168.1.127
+  可用主机   = 192.168.1.65 – 192.168.1.126（共 62 个）</pre>
+        </div>
+        <aside class="callout tip">
+          <span class="label">口算技巧</span>
+          <p>前缀 ≥ /24 时：<strong>块大小 = 256 − 掩码最后一段</strong>。<code>/26</code> 的掩码最后一段是 192，256−192=64，所以子网按 64 递增，<code>.64</code> 那个块的起点就是网络地址。</p>
+        </aside>
+
+        <h4>CIDR 的两个典型用途</h4>
+        <ul>
+          <li><strong>按需分配</strong>：一家公司需要 500 个地址，可以直接拿一个 <code>/23</code>（512 个），而不是被迫拿一整个 B 类（6.5 万个）。</li>
+          <li><strong>路由汇总</strong>：<code>192.168.0.0/24</code> 到 <code>192.168.3.0/24</code> 四条路由，可以合并成一条 <code>192.168.0.0/22</code>，减少路由表条目。<code>/32</code> 则表示“精确到单个 IP”，常用于防火墙规则和主机路由。</li>
+        </ul>
+        <p>还有一个必须知道的特例：<strong><code>0.0.0.0/0</code> 表示“所有地址”</strong>，在路由表里就是<strong>默认路由</strong>——“其他规则都匹配不上时，就走这条”。家用路由器的默认网关，本质上就是一条 <code>0.0.0.0/0</code> 规则。</p>
+
+        <details class="box exercise">
+          <summary>小练习：4 道题（点开看答案）</summary>
+          <div class="body">
+            <ol>
+              <li><code>192.168.10.37/24</code> 的网络地址、广播地址、可用范围分别是什么？</li>
+              <li><code>10.1.2.3/8</code> 和 <code>10.2.3.4/8</code> 是同一个网段吗？</li>
+              <li><code>172.16.5.130/26</code> 属于哪个子网？可用范围是多少？</li>
+              <li>一个 <code>/30</code> 网段能接几台设备？一般用在什么地方？</li>
+            </ol>
+            <hr style="margin:18px 0">
+            <ol>
+              <li><code>/24</code> → 网络地址 <code>192.168.10.0</code>，广播 <code>192.168.10.255</code>，可用 <code>192.168.10.1 – 192.168.10.254</code>。</li>
+              <li>是。<code>/8</code> 只看第一段，两个都是 <code>10.0.0.0/8</code>。</li>
+              <li>130 落在 128–191 块 → 网络地址 <code>172.16.5.128</code>，广播 <code>172.16.5.191</code>，可用 <code>172.16.5.129 – 172.16.5.190</code>（62 个）。</li>
+              <li>2 台（4 个地址 − 网络地址 − 广播地址）。常用于路由器之间的点对点链路。</li>
+            </ol>
+          </div>
+        </details>
+
+        <h3>网关与 DHCP：IP 是怎么到你设备上的</h3>
+        <p><strong>网关（Gateway）</strong>是“这个子网通向外界的大门”。当设备发现目标 IP 不在自己网段（用前面的方法计算），就把数据包交给默认网关，由网关继续转发。网关必须和你在<strong>同一个子网</strong>内，否则根本够不着。</p>
+        <p><strong>DHCP（Dynamic Host Configuration Protocol）</strong>负责自动发地址。你连上 Wi-Fi 后，路由器里的 DHCP 服务器会和你完成四步交互（简称 DORA）：</p>
+        <ol class="steps">
+          <li><span class="st">Discover</span><p>客户端广播：“有 DHCP 服务器吗？”</p></li>
+          <li><span class="st">Offer</span><p>服务器回应：“给你 192.168.1.10 这个地址，要不要？”</p></li>
+          <li><span class="st">Request</span><p>客户端：“我要这个地址。”</p></li>
+          <li><span class="st">ACK</span><p>服务器：“确认，租期 24 小时。”</p></li>
+        </ol>
+        <p>一次 DHCP 分配给你的不只是 IP，而是一整套配置：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>下发项</th><th>典型值</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td>IP 地址</td><td><code>192.168.1.10</code></td><td>你的门牌号</td></tr>
+              <tr><td>子网掩码</td><td><code>255.255.255.0</code></td><td>判断谁和我同网段</td></tr>
+              <tr><td>默认网关</td><td><code>192.168.1.1</code></td><td>出内网的大门</td></tr>
+              <tr><td>DNS 服务器</td><td><code>192.168.1.1</code> 或 <code>223.5.5.5</code></td><td>域名解析</td></tr>
+              <tr><td>租期</td><td>12–24 小时</td><td>到期前自动续租</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>换 Wi-Fi 后 IP 变了</strong>：新网络的 DHCP 服务器重新分配的。</li>
+          <li><strong>Windows 显示 <code>169.254.x.x</code></strong>：DHCP 没成功，系统只好给自己配一个“链路本地地址”——这时通常连不上网，检查路由器 DHCP 是否开启。</li>
+          <li><strong>服务器 / 打印机常配静态 IP</strong>：让地址固定，方便别人访问。</li>
+        </ul>
+
+        <h3>公网 IP 与私网 IP</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>类型</th><th>地址段</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>私网（局域网）</td><td><code>10.0.0.0/8</code></td><td>大型内网，如公司、云主机内网</td></tr>
+              <tr><td>私网</td><td><code>172.16.0.0/12</code></td><td>即 172.16.x.x – 172.31.x.x，Docker 默认桥接网段常用</td></tr>
+              <tr><td>私网</td><td><code>192.168.0.0/16</code></td><td>家庭路由器最常见的网段</td></tr>
+              <tr><td>回环地址</td><td><code>127.0.0.0/8</code></td><td>永远指向本机，<code>127.0.0.1</code> = localhost</td></tr>
+              <tr><td>链路本地</td><td><code>169.254.0.0/16</code></td><td>拿不到 DHCP 时系统自配的地址</td></tr>
+              <tr><td>运营商级 NAT</td><td><code>100.64.0.0/10</code></td><td>运营商内网共享地址</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>这三段私网地址（<code>10/8</code>、<code>172.16/12</code>、<code>192.168/16</code>）是全球约定<strong>不能出现在公网路由表</strong>里的：互联网上的路由器看到它们会直接丢弃。它们的作用是让每个家庭 / 公司内部可以自由复用同一批地址，出口再统一换成公网 IP（NAT，见第 11 章）。</p>
+        <aside class="callout warn">
+          <span class="label">关键结论</span>
+          <p>私网 IP 只能在内网里互相访问；任何私网设备要访问互联网，都必须在出口经过 NAT。这也解释了为什么你家路由器后面有十几台设备，却只有一个公网 IP。</p>
+        </aside>
+
+        <h3>特殊地址速查</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>地址</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td><code>127.0.0.1</code></td><td>本机回环（IPv4），自己访问自己</td></tr>
+              <tr><td><code>localhost</code></td><td>主机名，通常解析为 <code>127.0.0.1</code> 或 <code>::1</code></td></tr>
+              <tr><td><code>::1</code></td><td>本机回环（IPv6）</td></tr>
+              <tr><td><code>0.0.0.0</code>（监听时）</td><td>“本机所有网卡”——局域网其他设备也能访问</td></tr>
+              <tr><td><code>0.0.0.0</code>（作为目标时）</td><td>无意义 / 表示“任意地址”，客户端不要连</td></tr>
+              <tr><td><code>0.0.0.0/0</code></td><td>路由里的默认路由：所有地址</td></tr>
+              <tr><td><code>255.255.255.255</code></td><td>本地广播地址</td></tr>
+              <tr><td><code>fe80::/10</code></td><td>IPv6 链路本地地址，只在同一网段有效</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>0.0.0.0</code> 是开发者最容易踩的坑，第 6.7 节专门讲。</p>
+
+        <h3>查看自己的 IP</h3>
+        <div class="code">
+          <div class="code-bar"><span>Windows · cmd</span><button class="copy" type="button">复制</button></div>
+          <pre><code>ipconfig
+ipconfig /all        <span class="cmt">:: 看 MAC 地址、DHCP、DNS 服务器等完整信息</span></code></pre>
+        </div>
+        <div class="code">
+          <div class="code-bar"><span>Linux / macOS</span><button class="copy" type="button">复制</button></div>
+          <pre><code>ip addr              <span class="cmt"># Linux</span>
+ifconfig             <span class="cmt"># macOS（或 ip addr，新版 Linux 也可）</span></code></pre>
+        </div>
+        <p>看输出时抓四个关键信息：<strong>本机 IPv4 地址</strong>、<strong>子网掩码 / 前缀</strong>、<strong>默认网关</strong>、<strong>DNS 服务器</strong>。把它们按前面的方法一算，你就知道自己处在多大的网段、网关是谁。</p>
+      </section>
+
+      <div class="rule-dot"><span>· · ·</span></div>
+
+      <section class="chapter" id="c05">
+        <header class="chapter-head">
+          <div class="chapter-num">05</div>
+          <div>
+            <h2>局域网设备：网卡、交换机与路由器</h2>
+            <p class="chapter-sub">门牌号是怎么被真实设备使用和转发的。</p>
+          </div>
+        </header>
+
+        <p>IP 地址讲的是“门牌号”，这一章讲门牌号是怎么被真实设备使用和转发的。这是很多人网络知识里缺失的一层：<strong>数据在离开你的电脑之后，到底经过了什么。</strong></p>
+
+        <h3>先分清三种地址：IP、MAC、端口</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>地址</th><th>属于哪层</th><th>作用范围</th><th>谁分配</th><th>类比</th></tr></thead>
+            <tbody>
+              <tr><td><strong>IP 地址</strong></td><td>网络层</td><td>跨网络端到端使用，全程基本不变（NAT 例外）</td><td>运营商 / DHCP / 手动配置</td><td>楼号</td></tr>
+              <tr><td><strong>MAC 地址</strong></td><td>数据链路层</td><td><strong>只在同一个局域网 / 同一链路内</strong>有效</td><td>网卡出厂烧录（可软件修改）</td><td>身份证号</td></tr>
+              <tr><td><strong>端口</strong></td><td>传输层</td><td>一台机器内部区分程序</td><td>应用程序 / 系统</td><td>房间号</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <aside class="callout tip">
+          <span class="label">一句话记忆</span>
+          <p><strong>IP 负责“从头到尾找到谁”，MAC 负责“每一跳交给谁”，端口负责“最后交给哪个程序”。</strong>端口详见第 6 章，这里先建立“三种地址各管一段”的印象。</p>
+        </aside>
+
+        <h3>网卡与 MAC 地址</h3>
+        <ul>
+          <li><strong>网卡（NIC，网络适配器）</strong>是设备接入网络的硬件入口：有线网卡、无线网卡、虚拟网卡。</li>
+          <li>每块网卡有一个 <strong>MAC 地址（物理地址）</strong>，48 位，通常写成 <code>00-1A-2B-3C-4D-5E</code> 或 <code>00:1a:2b:3c:4d:5e</code>。</li>
+          <li>MAC 一般出厂烧录，前 24 位是厂商编号（OUI），理论上全球唯一；但软件可以伪造（MAC spoofing），所以它不是可靠的身份凭证。</li>
+          <li>一台电脑往往有多块网卡：有线一块、Wi-Fi 一块、虚拟机 / Docker 还会创建虚拟网卡，<strong>每块都有自己的 MAC 和 IP</strong>。<code>ipconfig /all</code> 能全部看到。</li>
+          <li>无线网卡接入 Wi-Fi 时，MAC 同样参与认证（路由器可做 MAC 地址过滤）。</li>
+        </ul>
+
+        <h3>ARP：把 IP 地址翻译成 MAC 地址</h3>
+        <p>IP 包最终要装进“以太网帧”才能发出去，而帧的头部要填<strong>目标网卡的 MAC</strong>。同一个局域网内，怎么知道某个 IP 对应哪块网卡？靠 ARP：</p>
+        <ol class="steps">
+          <li><span class="st">广播询问</span><p>A 广播：“谁有 192.168.1.1？请告诉 192.168.1.10”（ARP Request，目标 MAC 为广播地址 <code>FF:FF:FF:FF:FF:FF</code>，全局域网都能收到）。</p></li>
+          <li><span class="st">单播回复</span><p>拥有该 IP 的设备回复：“我是 192.168.1.1，我的 MAC 是 xx:xx:…”。（ARP Reply）</p></li>
+          <li><span class="st">记入缓存</span><p>A 把这条映射记进 ARP 缓存，接下来直接查表，不再广播；几分钟后过期重问。</p></li>
+        </ol>
+        <ul>
+          <li>ARP 只在一个<strong>广播域</strong>（同一局域网 / 同一 VLAN）内工作——跨网段问不到。</li>
+          <li><strong>ARP 欺骗</strong>是经典的局域网攻击：攻击者伪造 ARP 应答，让所有人以为网关的 MAC 是攻击者的网卡，从而截获流量。这也是“公共 Wi-Fi 别乱连”的原因之一。</li>
+        </ul>
+        <div class="code">
+          <div class="code-bar"><span>Windows · cmd</span><button class="copy" type="button">复制</button></div>
+          <pre><code>arp -a                       <span class="cmt">:: 查看 IP ↔ MAC 对照</span>
+arp -d *                     <span class="cmt">:: 清空（需管理员）</span></code></pre>
+        </div>
+        <p class="small muted">PowerShell 用 <code>Get-NetNeighbor</code>；Linux 用 <code>ip neigh</code>。</p>
+
+        <h3>交换机（Switch）：局域网内部的交通枢纽</h3>
+        <ul>
+          <li>工作在<strong>数据链路层（二层）</strong>，只认 MAC，不认 IP。</li>
+          <li>内部维护 <strong>MAC 地址表</strong>：记录“哪个 MAC 在哪个端口后面”。</li>
+          <li>收到一个帧 → 查表 → <strong>只从目标端口转发出去</strong>；表里查不到才向所有端口泛洪（广播）。</li>
+          <li>交换机是“局域网内部的搬运工”：把同一网段里的设备连在一起，让它们可以直接互访。</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>集线器 Hub（已淘汰）</th><th>交换机 Switch</th></tr></thead>
+            <tbody>
+              <tr><td>工作方式</td><td>把信号复制给所有端口</td><td>按 MAC 表精准转发</td></tr>
+              <tr><td>带宽</td><td>所有端口共享</td><td>每个端口独立</td></tr>
+              <tr><td>安全性</td><td>人人都能看到别人的流量</td><td>只发给目标端口</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <aside class="callout note">
+          <span class="label">容易忽略</span>
+          <p>家庭路由器背后那几个 LAN 口，内部就是一个交换机。交换机<strong>不会</strong>给你分配 IP，也不会让你连上互联网——那是路由器的事。三层交换机在交换能力之上也能做 IP 路由（VLAN 间转发），常用于大型局域网骨干。</p>
+        </aside>
+
+        <h3>路由器（Router）：不同网络之间的关口</h3>
+        <ul>
+          <li>工作在<strong>网络层（三层）</strong>，认 IP。</li>
+          <li>内部维护<strong>路由表</strong>：每条规则是“目标网段 → 下一跳 / 出口网卡”。</li>
+          <li>收到一个包 → 查路由表，按<strong>最长前缀匹配</strong>决定从哪个口、发给谁。</li>
+          <li>路由表里通常有一条 <strong>默认路由 <code>0.0.0.0/0</code></strong>，意思是“其他都不会匹配的，统统交给默认网关”。</li>
+          <li>路由器连接的是<strong>不同的网络</strong>：你的局域网 ↔ 运营商网络、公司内网 ↔ 互联网、办公网 ↔ 服务器网段。</li>
+        </ul>
+        <p>路由器的常见“兼职”：</p>
+        <div class="cards">
+          <article class="card"><span class="k">NAT</span><p>把内网私网 IP 换成公网 IP（第 11 章）。</p></article>
+          <article class="card"><span class="k">DHCP</span><p>自动给内网设备发 IP、网关、DNS。</p></article>
+          <article class="card"><span class="k">防火墙</span><p>按规则放行 / 拦截。</p></article>
+          <article class="card"><span class="k">无线 AP / PPPoE</span><p>发射 Wi-Fi；宽带账号拨号登录。</p></article>
+        </div>
+        <div class="code">
+          <div class="code-bar"><span>查看路由表</span><button class="copy" type="button">复制</button></div>
+          <pre><code>route print
+<span class="cmt">:: 重点看 “IPv4 路由表” 里 Network Destination = 0.0.0.0 的那一行
+:: 对应的 Gateway 就是你的默认网关</span>
+
+ip route
+<span class="cmt"># Linux / macOS：以 “default via” 开头的那行就是默认网关</span></code></pre>
+        </div>
+
+        <h3>交换机 vs 路由器：一句话区分</h3>
+        <aside class="callout warn">
+          <span class="label">一句话</span>
+          <p><strong>交换机在同一个网络内部按 MAC 转发帧；路由器在不同网络之间按 IP 转发包。</strong></p>
+        </aside>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>交换机</th><th>路由器</th></tr></thead>
+            <tbody>
+              <tr><td>工作层</td><td>数据链路层（二层）</td><td>网络层（三层）</td></tr>
+              <tr><td>识别地址</td><td>MAC</td><td>IP</td></tr>
+              <tr><td>转发范围</td><td>局域网内部</td><td>网络之间</td></tr>
+              <tr><td>是否分配 IP</td><td>否</td><td>通常会（DHCP）</td></tr>
+              <tr><td>是否做 NAT</td><td>否</td><td>通常会（家用 / 公司出口）</td></tr>
+              <tr><td>类比</td><td>小区内部的快递分拣员</td><td>小区大门的值班保安</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>注意一个<strong>日常用词的坑</strong>：网络教材里的“路由器”是三层转发设备；而你家里那个叫“路由器”的盒子，其实是<strong>多合一设备</strong>：</p>
+        <div class="flow">
+          <div class="node"><span class="t">光猫</span><span class="d">光 ↔ 电信号</span></div>
+          <div class="arrow">→</div>
+          <div class="node accent"><span class="t">路由器</span><span class="d">拨号 · NAT · 路由 · 防火墙 · DHCP</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><span class="t">交换机</span><span class="d">LAN 口</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><span class="t">无线 AP</span><span class="d">Wi-Fi</span></div>
+        </div>
+        <p class="small muted">所以“我家路由器坏了”可能只是 Wi-Fi 模块的问题，有线还能用——它们逻辑上是不同的部件。</p>
+
+        <h3>无线 AP 与 Wi-Fi 是怎么回事</h3>
+        <ul>
+          <li><strong>AP（Access Point，无线接入点）</strong>工作在二层，本质是“无线版的交换机端口”。</li>
+          <li>手机连 Wi-Fi 的过程：扫描 → 认证 / 关联 → 加入同一个二层广播域。</li>
+          <li>Wi-Fi 只是“最后一跳”的传输介质；其上的 IP、TCP、HTTP 完全不变——这就是为什么手机和电脑连同一个 Wi-Fi 就“在同一个局域网里”。</li>
+          <li>家用路由器自带 Wi-Fi，其实就是内置了一个 AP；公司里则常用独立的 AP + 交换机 + 路由器的组网。</li>
+        </ul>
+
+        <h3>一张图串起来：数据包从你家到服务器</h3>
+        <div class="flow">
+          <div class="node"><span class="t">你的电脑</span><span class="d">192.168.1.10:54321</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><span class="t">交换机</span><span class="d">按 MAC 表转发</span></div>
+          <div class="arrow">→</div>
+          <div class="node accent"><span class="t">路由器</span><span class="d">默认网关 · NAT</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><span class="t">运营商 / 互联网</span><span class="d">逐跳转发</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><span class="t">服务器</span><span class="d">110.242.68.66:443</span></div>
+        </div>
+        <ol class="steps">
+          <li><span class="st">应用产生数据 → TCP 封装</span><p>源端口 54321，目标端口 443。</p></li>
+          <li><span class="st">判断是否同网段</span><p><code>110.242.68.66</code> 不在 <code>192.168.1.0/24</code> → 交给默认网关 <code>192.168.1.1</code>。</p></li>
+          <li><span class="st">查 ARP</span><p>网关的 MAC 是什么？没有就广播问。</p></li>
+          <li><span class="st">封装成帧</span><p>源 MAC = 你的网卡，目标 MAC = 路由器 LAN 口；帧进入交换机，交换机按 MAC 表转发到连着路由器的端口。</p></li>
+          <li><span class="st">路由器拆帧、查路由、NAT</span><p>从 WAN 口发出；源地址改写为公网 IP；重新封装帧；TTL 减 1。</p></li>
+          <li><span class="st">每一跳重复</span><p>拆帧 → 查路由 → 换 MAC → 转发。IP 基本不变，MAC 每一跳都变。</p></li>
+          <li><span class="st">到达服务器</span><p>最后一跳交换机按 MAC 找到服务器网卡；服务器拆包处理，回包沿路径返回（可能走不同路径）。</p></li>
+        </ol>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>穿越过程</th><th>IP 地址</th><th>MAC 地址</th><th>TTL</th></tr></thead>
+            <tbody>
+              <tr><td>端到端</td><td><strong>基本不变</strong>（NAT 会改写）</td><td>—</td><td>每过一个路由器减 1</td></tr>
+              <tr><td>每一跳</td><td>—</td><td><strong>每一跳都被改写</strong></td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>由它可以解释很多现象：</p>
+        <ul>
+          <li><strong><code>tracert</code> 为什么能显示路径</strong>：它故意把 TTL 设为 1、2、3……，每台路由器把 TTL 减到 0 就回一个“超时”报文，于是路径被逐跳暴露出来。</li>
+          <li><strong>为什么抓包抓不到“原始 MAC”</strong>：出了本机之后，帧头被每一跳重新封装，源 / 目标 MAC 一直在变。</li>
+          <li><strong>为什么换 Wi-Fi 后还能访问同一台服务器</strong>：服务器只关心你的公网 IP 和源端口；你的内网 IP 变了，NAT 会重新做映射，TCP 连接是重新建立的。</li>
+        </ul>
+
+        <h3>设备与分层对照表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>设备</th><th>工作层</th><th>识别什么</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td>网卡</td><td>1–2 层</td><td>电 / 光信号、MAC</td><td>设备接入网络</td></tr>
+              <tr><td>集线器 Hub</td><td>1 层</td><td>信号</td><td>已淘汰</td></tr>
+              <tr><td>交换机</td><td>2 层</td><td>MAC</td><td>局域网内转发帧</td></tr>
+              <tr><td>无线 AP</td><td>2 层</td><td>MAC</td><td>提供 Wi-Fi 接入</td></tr>
+              <tr><td>路由器</td><td>3 层</td><td>IP</td><td>跨网络转发、NAT、DHCP</td></tr>
+              <tr><td>三层交换机</td><td>2–3 层</td><td>MAC + IP</td><td>大型局域网骨干</td></tr>
+              <tr><td>光猫 / 调制解调器</td><td>1–2 层</td><td>光 / 电信号</td><td>接入运营商网络</td></tr>
+              <tr><td>防火墙</td><td>3–4 层</td><td>IP / 端口</td><td>按规则放行或拦截</td></tr>
+              <tr><td>负载均衡器</td><td>4–7 层</td><td>IP:端口 / URL</td><td>把流量分发给多台后端</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>设备层排查常用命令</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>想知道什么</th><th>Windows</th><th>Linux / macOS</th></tr></thead>
+            <tbody>
+              <tr><td>本机所有网卡、MAC、IP、网关</td><td><code>ipconfig /all</code></td><td><code>ip addr</code> / <code>ip link</code></td></tr>
+              <tr><td>IP ↔ MAC 映射（ARP 缓存）</td><td><code>arp -a</code>、<code>Get-NetNeighbor</code></td><td><code>ip neigh</code>、<code>arp -a</code></td></tr>
+              <tr><td>路由表、默认网关</td><td><code>route print</code>、<code>Get-NetRoute</code></td><td><code>ip route</code>、<code>netstat -rn</code></td></tr>
+              <tr><td>到目标经过哪些路由器</td><td><code>tracert -d 8.8.8.8</code></td><td><code>traceroute -n 8.8.8.8</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>典型判断：</p>
+        <ul>
+          <li><strong>能 ping 通网关，ping 不通外网</strong>：局域网和本机网卡正常，问题在路由器出口（拨号、运营商、DNS）。</li>
+          <li><strong>同一交换机下两台机器互相不通</strong>：查 ARP、防火墙、VLAN 隔离（很多 Wi-Fi 的“访客网络”会隔离设备）。</li>
+          <li><strong>换了 Wi-Fi 但流量还走旧网卡</strong>：Windows 按“接口跃点数”选网卡，可用 <code>route print</code> 确认，必要时禁用旧网卡。</li>
+        </ul>
+      </section>
+
+      <section class="chapter" id="c06">
+        <header class="chapter-head">
+          <div class="chapter-num">06</div>
+          <div>
+            <h2>端口</h2>
+            <p class="chapter-sub">一台机器上的房间号。这一章请重点读。</p>
+          </div>
+        </header>
+
+        <h3>为什么需要端口</h3>
+        <p>一台电脑上同时跑着浏览器、微信、游戏、你正在调试的服务端。IP 只能把数据包送到“这台电脑”，但到了电脑内部，<strong>必须再区分交给哪个程序</strong>——这就是端口的作用。</p>
+        <aside class="callout tip">
+          <span class="label">类比</span>
+          <p>IP : 端口 = 楼号 : 房间号。快递员找到楼之后，还得知道送进哪个房间。</p>
+        </aside>
+
+        <h3>端口的本质</h3>
+        <ul>
+          <li>端口号是一个 <strong>16 位无符号整数</strong>，范围 <code>0 – 65535</code>，写死在 TCP 和 UDP 的协议头里。</li>
+          <li>它属于<strong>传输层</strong>（TCP / UDP），不是 IP 的属性。</li>
+          <li><strong>TCP 和 UDP 的端口空间是独立的</strong>：TCP 80 和 UDP 80 互不冲突，可以同时被两个程序使用。</li>
+          <li>一个端口同一时刻只能被<strong>一个进程</strong>在同一个 IP 地址上监听（否则报 <code>Address already in use</code> / <code>EADDRINUSE</code>）。</li>
+        </ul>
+
+        <h3>端口号的三段划分</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>范围</th><th>名称</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><strong>0 – 1023</strong></td><td>知名端口（Well-known）</td><td>分配给系统级 / 标准服务。Linux / macOS 下普通用户不能绑定（需要 root 或 <code>CAP_NET_BIND_SERVICE</code>）；Windows 无此限制</td></tr>
+              <tr><td><strong>1024 – 49151</strong></td><td>注册端口（Registered）</td><td>普通程序常用：数据库 3306、Redis 6379、开发用 8080 都在这一段</td></tr>
+              <tr><td><strong>49152 – 65535</strong></td><td>动态 / 临时端口（Ephemeral）</td><td>系统在你<strong>主动发起连接</strong>时随机分配，用完回收</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>一个常被忽略的事实：<strong>客户端也有端口</strong>。当你的浏览器访问网站时：</p>
+        <div class="diagram">
+          <pre>你的电脑 192.168.1.10:54321  ──→  服务器 110.242.68.66:443
+         ↑ 系统随机分配的高位端口          ↑ 服务器固定监听的端口</pre>
+        </div>
+        <p>你在 <code>netstat</code> 里看到的 <code>ESTABLISHED</code> 连接，两边都带端口。</p>
+
+        <h3>一条连接由“四元组”唯一确定</h3>
+        <div class="diagram">
+          <pre>(源 IP, 源端口, 目标 IP, 目标端口)</pre>
+        </div>
+        <ul>
+          <li><strong>同一台电脑可以同时开几十个标签页访问同一个网站</strong>：目标 IP 和端口相同，但每条连接的<strong>源端口不同</strong>，所以是几十条互不干扰的连接。</li>
+          <li>服务器看到的不是“你这个人”，而是几十条来自同一 IP、不同端口的连接。</li>
+          <li>“端口被占用”的本质：<strong>同一个 IP + 同一个端口 + 同一种协议</strong>被重复绑定。</li>
+        </ul>
+
+        <h3>常见端口速查表</h3>
+        <div class="filter-bar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="portFilter" type="search" placeholder="搜索端口或服务，例如 443、Redis、Maven…" aria-label="搜索端口">
+        </div>
+
+        <div class="port-block">
+          <h4>Web / 开发</h4>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>端口</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td>80</td><td>HTTP 默认端口</td></tr>
+                <tr><td>443</td><td>HTTPS 默认端口</td></tr>
+                <tr><td>8080</td><td>Tomcat、Spring Boot 默认端口；各类“备用 HTTP”</td></tr>
+                <tr><td>8443</td><td>备用 HTTPS</td></tr>
+                <tr><td>3000</td><td>Node.js / React 开发服务器常用</td></tr>
+                <tr><td>5173</td><td>Vite 默认端口</td></tr>
+                <tr><td>4200</td><td>Angular 默认端口</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="port-block">
+          <h4>数据库</h4>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>端口</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td>3306</td><td>MySQL / MariaDB</td></tr>
+                <tr><td>5432</td><td>PostgreSQL</td></tr>
+                <tr><td>6379</td><td>Redis</td></tr>
+                <tr><td>27017</td><td>MongoDB</td></tr>
+                <tr><td>1433</td><td>SQL Server</td></tr>
+                <tr><td>1521</td><td>Oracle</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="port-block">
+          <h4>消息队列 / 中间件</h4>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>端口</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td>5672 / 15672</td><td>RabbitMQ（AMQP / 管理界面）</td></tr>
+                <tr><td>9092</td><td>Kafka</td></tr>
+                <tr><td>2181</td><td>ZooKeeper</td></tr>
+                <tr><td>9200 / 9300</td><td>Elasticsearch（HTTP / 集群通信）</td></tr>
+                <tr><td>11211</td><td>Memcached</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="port-block">
+          <h4>系统 / 远程</h4>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>端口</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td>22</td><td>SSH（Linux 远程登录、Git over SSH）</td></tr>
+                <tr><td>23</td><td>Telnet（已淘汰）</td></tr>
+                <tr><td>53</td><td>DNS（TCP 和 UDP 都用）</td></tr>
+                <tr><td>67 / 68</td><td>DHCP（服务器 / 客户端）</td></tr>
+                <tr><td>123</td><td>NTP 时间同步</td></tr>
+                <tr><td>135 / 139 / 445</td><td>Windows RPC / NetBIOS / SMB 文件共享</td></tr>
+                <tr><td>3389</td><td>Windows 远程桌面 RDP</td></tr>
+                <tr><td>5900</td><td>VNC</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="port-block">
+          <h4>邮件</h4>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>端口</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td>25 / 465 / 587</td><td>SMTP 发信 / SMTPS / Submission</td></tr>
+                <tr><td>110 / 995</td><td>POP3 / POP3S</td></tr>
+                <tr><td>143 / 993</td><td>IMAP / IMAPS</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="port-block">
+          <h4>Android 开发</h4>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>端口</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td>5037</td><td>adb server 端口</td></tr>
+                <tr><td>5554 / 5555</td><td>Android 模拟器控制端口 / adb 无线调试</td></tr>
+                <tr><td>8080</td><td>本机后端联调最常见</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="port-block">
+          <h4>代理 / 工具</h4>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>端口</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td>1080</td><td>SOCKS 代理默认端口</td></tr>
+                <tr><td>7890</td><td>Clash 默认混合代理端口（HTTP + SOCKS）</td></tr>
+                <tr><td>7891</td><td>Clash 常用 SOCKS 端口</td></tr>
+                <tr><td>8888</td><td>Fiddler / Charles 默认抓包端口</td></tr>
+                <tr><td>8081</td><td>Charles 有时也用作备用端口</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="empty-note" id="portEmpty">没有匹配的端口，换个关键词试试。</div>
+
+        <aside class="callout note">
+          <span class="label">重要观念</span>
+          <p>端口号只是“行业习惯”，不是强制约束。任何程序都可以监听任何端口（1024 以上普通用户即可）。约定俗成的好处是——你说“本地 8080”，别人就知道去哪找。</p>
+        </aside>
+
+        <h3>端口占用排查（实操）</h3>
+        <div class="code">
+          <div class="code-bar"><span>Windows · cmd</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="cmt">:: 查看谁占用了 8080</span>
+netstat -ano | findstr :8080
+
+<span class="cmt">:: 输出最后一列是 PID，再用 PID 查进程名</span>
+tasklist /FI "PID eq 12345"
+
+<span class="cmt">:: 结束进程（-F 强制）</span>
+taskkill /PID 12345 /F</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-bar"><span>PowerShell</span><button class="copy" type="button">复制</button></div>
+          <pre><code>Get-NetTCPConnection -LocalPort 8080
+Get-Process -Id &lt;PID&gt;</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-bar"><span>Linux / macOS</span><button class="copy" type="button">复制</button></div>
+          <pre><code>ss -tlnp | grep 8080        <span class="cmt"># 推荐，-l 监听中 -t TCP -n 数字 -p 进程</span>
+lsof -i :8080               <span class="cmt"># 查占用端口的进程</span>
+kill -9 &lt;PID&gt;</code></pre>
+        </div>
+        <p><strong>测试某个端口通不通：</strong></p>
+        <div class="code">
+          <div class="code-bar"><span>跨平台</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="cmt"># Windows PowerShell</span>
+Test-NetConnection example.com -Port 443
+
+<span class="cmt"># Linux / macOS</span>
+nc -zv example.com 443
+curl -v telnet://example.com:443
+timeout 3 bash -c 'echo &gt; /dev/tcp/example.com/443' &amp;&amp; echo open</code></pre>
+        </div>
+        <p class="small muted"><code>telnet example.com 443</code> 也能测，但 Windows 默认没装 telnet 客户端（控制面板 → 程序和功能 → 启用 telnet 客户端）。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>现象</th><th>原因</th></tr></thead>
+            <tbody>
+              <tr><td><code>Address already in use</code> / <code>EADDRINUSE</code></td><td>端口已被别的进程占用</td></tr>
+              <tr><td><code>Connection refused</code></td><td>目标机器可达，但没有程序在监听该端口（或防火墙直接拒绝）</td></tr>
+              <tr><td><code>Connection timed out</code></td><td>包发出去了没回应，多半是防火墙丢包、网络不通</td></tr>
+              <tr><td>刚重启服务就报端口占用，<code>netstat</code> 却看不到进程</td><td>上个连接的 <code>TIME_WAIT</code> 还没释放（见 8.3），等 30–60 秒，或让程序开启 <code>SO_REUSEADDR</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>监听地址：127.0.0.1 还是 0.0.0.0（超级常见的坑）</h3>
+        <p>服务启动时绑定哪个地址，决定了<strong>谁能访问它</strong>：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>绑定地址</th><th>谁能访问</th></tr></thead>
+            <tbody>
+              <tr><td><code>127.0.0.1</code></td><td><strong>只有本机</strong>。局域网里的手机、同事的电脑都连不上</td></tr>
+              <tr><td><code>0.0.0.0</code></td><td><strong>所有网卡</strong>：本机 + 局域网 +（若有公网映射）外网</td></tr>
+              <tr><td><code>192.168.1.10</code>（具体网卡 IP）</td><td>只有该网卡所在网络能访问</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ol>
+          <li><strong>“同事访问不了我起的服务”</strong> → 你绑了 <code>127.0.0.1</code>。改成 <code>0.0.0.0</code>，并检查防火墙。</li>
+          <li><strong>“手机连不上电脑的本地后端”</strong> → 同上，另外检查手机和电脑是否同一局域网、电脑防火墙是否放行了该端口。</li>
+          <li><strong><code>localhost</code> 与 <code>127.0.0.1</code> 不总等价</strong>：现代系统里 <code>localhost</code> 常优先解析为 IPv6 的 <code>::1</code>，而服务只监听了 IPv4 的 <code>127.0.0.1</code> → 报 <code>Connection refused</code>。解决办法：服务监听 <code>::</code>（IPv6 所有地址）或同时监听两个，或者客户端显式用 <code>127.0.0.1</code>。</li>
+          <li><strong>安全提醒</strong>：数据库（MySQL / Redis / MongoDB）如果监听 <code>0.0.0.0</code> 且无密码，暴露到公网后几小时内就会被扫描器盯上，是勒索软件的经典入口。内网用、只绑 <code>127.0.0.1</code>，或用防火墙白名单。</li>
+        </ol>
+
+        <h3>端口转发与端口映射</h3>
+        <p>本质都是“把发往 A 地址端口的流量转给 B 地址端口”，只是场景不同：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>场景</th><th>工具 / 做法</th></tr></thead>
+            <tbody>
+              <tr><td>路由器：外网访问家里的 NAS</td><td>路由器后台“端口映射 / 虚拟服务器”：公网IP:8080 → 192.168.1.100:80</td></tr>
+              <tr><td>本机端口转另一台机器</td><td>SSH 本地转发：<code>ssh -L 8080:内网主机:80 user@跳板机</code></td></tr>
+              <tr><td>Docker</td><td><code>docker run -p 8080:80 nginx</code>（宿主机 8080 → 容器 80）</td></tr>
+              <tr><td>Android</td><td><code>adb forward</code> / <code>adb reverse</code>（见第 13 章）</td></tr>
+              <tr><td>内网穿透</td><td>frp、ngrok、Tailscale（见第 11 章）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="chapter" id="c07">
+        <header class="chapter-head">
+          <div class="chapter-num">07</div>
+          <div>
+            <h2>DNS</h2>
+            <p class="chapter-sub">互联网的电话簿。</p>
+          </div>
+        </header>
+
+        <h3>为什么需要 DNS</h3>
+        <p>人记不住 <code>110.242.68.66</code>，能记住 <code>www.baidu.com</code>。DNS（Domain Name System，域名系统）就是干“名字 → IP”这件事的。</p>
+
+        <h3>一次域名解析的流程</h3>
+        <ol class="steps">
+          <li><span class="st">浏览器 DNS 缓存</span><p>先看自己有没有记过。</p></li>
+          <li><span class="st">操作系统 DNS 缓存</span><p>再看系统缓存。</p></li>
+          <li><span class="st">hosts 文件</span><p>本地“私人电话簿”，优先级高于 DNS 服务器。</p></li>
+          <li><span class="st">本地 DNS 服务器</span><p>运营商 / 公司 / 路由器。它负责继续向上问：根域名服务器（.）→ 顶级域服务器（.com）→ 权威服务器（baidu.com）。</p></li>
+          <li><span class="st">返回并缓存</span><p>拿到 IP 后逐级缓存，下次更快。</p></li>
+        </ol>
+        <p><strong>递归查询</strong>：你的电脑问本地 DNS “www.baidu.com 是多少”，本地 DNS 负责问到底，最后只给你一个答案。<strong>迭代查询</strong>：本地 DNS 内部逐级去问根、问 .com、问权威服务器。</p>
+
+        <h3>常用命令与 hosts 文件</h3>
+        <div class="code">
+          <div class="code-bar"><span>Windows</span><button class="copy" type="button">复制</button></div>
+          <pre><code>nslookup www.baidu.com
+nslookup www.baidu.com 8.8.8.8      <span class="cmt">:: 指定 DNS 服务器查询</span>
+Resolve-DnsName www.baidu.com        <span class="cmt">:: PowerShell</span></code></pre>
+        </div>
+        <div class="code">
+          <div class="code-bar"><span>Linux / macOS</span><button class="copy" type="button">复制</button></div>
+          <pre><code>dig www.baidu.com +short
+host www.baidu.com</code></pre>
+        </div>
+        <p><strong>hosts 文件</strong>——本地的“私人电话簿”，优先级高于 DNS 服务器：</p>
+        <ul>
+          <li>Windows：<code>C:\Windows\System32\drivers\etc\hosts</code></li>
+          <li>Linux / macOS：<code>/etc/hosts</code></li>
+        </ul>
+        <div class="code">
+          <div class="code-bar"><span>hosts 示例</span><button class="copy" type="button">复制</button></div>
+          <pre><code>127.0.0.1   mysite.local
+127.0.0.1   api.test.com</code></pre>
+        </div>
+        <p>开发时常用来把某个域名指向本地，或临时绕开 DNS 问题（也可用来屏蔽广告）。</p>
+
+        <h3>常用公共 DNS</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>DNS</th><th>提供方</th></tr></thead>
+            <tbody>
+              <tr><td><code>223.5.5.5</code> / <code>223.6.6.6</code></td><td>阿里</td></tr>
+              <tr><td><code>119.29.29.29</code></td><td>腾讯</td></tr>
+              <tr><td><code>114.114.114.114</code></td><td>国内通用</td></tr>
+              <tr><td><code>8.8.8.8</code> / <code>8.8.4.4</code></td><td>Google（国内常被干扰）</td></tr>
+              <tr><td><code>1.1.1.1</code></td><td>Cloudflare</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>常见 DNS 问题</h3>
+        <ul>
+          <li><strong>DNS 污染 / 劫持</strong>：你问的是 A 域名，却拿到错误 IP。表现：域名解析出的 IP 和预期不符、某些网站打不开。应对：换 DNS，或使用加密 DNS（DoH / DoT）。</li>
+          <li><strong>改了 hosts 没生效</strong>：系统缓存。Windows 执行 <code>ipconfig /flushdns</code>；Linux 视发行版重启 <code>systemd-resolved</code> 或 <code>nscd</code>。</li>
+          <li><strong>“ping 域名不通” ≠ 网络不通</strong>：先分清是<strong>解析失败</strong>（<code>nslookup</code> 就报错 / DNS 超时）还是<strong>连不上 IP</strong>（<code>ping 8.8.8.8</code> 也失败）。前者查 DNS，后者查网络 / 防火墙。</li>
+          <li><strong>CDN</strong>：同一个域名在不同地区解析出不同 IP 是正常调度，你 ping 到的 IP 和别人的不一样，不代表有问题。</li>
+        </ul>
+      </section>
+
+      <section class="chapter" id="c08">
+        <header class="chapter-head">
+          <div class="chapter-num">08</div>
+          <div>
+            <h2>TCP 与 UDP</h2>
+            <p class="chapter-sub">两种送快递的方式。</p>
+          </div>
+        </header>
+
+        <h3>对比</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>TCP</th><th>UDP</th></tr></thead>
+            <tbody>
+              <tr><td>连接</td><td>面向连接（先握手）</td><td>无连接（直接发）</td></tr>
+              <tr><td>可靠性</td><td>可靠：丢包重传、按序到达</td><td>不可靠：丢了就丢了</td></tr>
+              <tr><td>速度</td><td>较慢（有确认、拥塞控制）</td><td>快</td></tr>
+              <tr><td>用途</td><td>网页、文件下载、IM 消息、SSH、数据库</td><td>视频 / 语音、游戏、DNS、QUIC（HTTP/3）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>三次握手（建立连接）</h3>
+        <div class="seq" aria-label="TCP 三次握手时序">
+          <div class="seq-head"><span>客户端</span><span>服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line right"><span class="msg">SYN “在吗？”</span></span><span class="who r">服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line left"><span class="msg">SYN + ACK “在，你呢？”</span></span><span class="who r">服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line right"><span class="msg">ACK “我也在，开始吧”</span></span><span class="who r">服务器</span></div>
+        </div>
+        <p>三次的目的是<strong>双方都确认自己和对方的收发能力正常</strong>。之后连接进入 <code>ESTABLISHED</code>，开始传数据。</p>
+
+        <h3>四次挥手与 TIME_WAIT</h3>
+        <div class="seq" aria-label="TCP 四次挥手时序">
+          <div class="seq-head"><span>客户端</span><span>服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line right"><span class="msg">FIN “我没数据了”</span></span><span class="who r">服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line left"><span class="msg">ACK “知道了”</span></span><span class="who r">服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line left"><span class="msg">FIN “我也没数据了”</span></span><span class="who r">服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line right"><span class="msg">ACK “好，再见”</span></span><span class="who r">服务器</span></div>
+        </div>
+        <p>主动关闭的一方会进入 <strong><code>TIME_WAIT</code></strong> 状态，等约 60 秒（2MSL）才释放：</p>
+        <ul>
+          <li>保证最后那个 ACK 能重发（如果丢了对方会重发 FIN）。</li>
+          <li>让旧连接的迟到报文消失，不污染新连接。</li>
+        </ul>
+        <p>这就是“刚重启服务，端口却显示被占用”的常见来源——<code>netstat</code> 里看到一堆 <code>TIME_WAIT</code> 属于正常现象，不是故障。</p>
+
+        <h3>查看连接与状态</h3>
+        <div class="code">
+          <div class="code-bar"><span>Windows · Linux</span><button class="copy" type="button">复制</button></div>
+          <pre><code>netstat -ano                <span class="cmt">:: Windows，-a 全部 -n 数字 -o PID</span>
+netstat -ano | findstr ESTABLISHED
+
+ss -tan                     <span class="cmt"># Linux</span>
+ss -tanp | grep 443</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>状态</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td><code>LISTEN</code></td><td>服务端正在监听，等连接</td></tr>
+              <tr><td><code>ESTABLISHED</code></td><td>连接已建立，正在通信</td></tr>
+              <tr><td><code>TIME_WAIT</code></td><td>主动关闭后等待收尾，正常</td></tr>
+              <tr><td><code>CLOSE_WAIT</code></td><td>被动关闭方还没调用 close() ——<strong>这个堆积通常是程序 bug</strong>（socket 没关）</td></tr>
+              <tr><td><code>SYN_SENT</code></td><td>发出握手请求还没回应，可能是对方不响应 / 被防火墙丢包</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>为什么连接会被“掐断”</h3>
+        <p>NAT 设备、防火墙、负载均衡器内部都维护着一张<strong>连接跟踪表</strong>。长时间没有数据的连接会被回收，表项失效后，再来的包就被丢弃或返回 RST（连接重置）。这就是为什么“放着不动的长连接，过一会儿一用就断”。应对：应用层心跳 / 保活（HTTP 的 keep-alive ping、WebSocket ping/pong）。</p>
+      </section>
+
+      <div class="rule-dot"><span>· · ·</span></div>
+
+      <section class="chapter" id="c09">
+        <header class="chapter-head">
+          <div class="chapter-num">09</div>
+          <div>
+            <h2>HTTP 与 HTTPS</h2>
+            <p class="chapter-sub">应用层到底在说什么。</p>
+          </div>
+        </header>
+
+        <h3>HTTP 是什么</h3>
+        <p>HTTP 是<strong>请求-响应</strong>式、<strong>无状态</strong>的应用层文本协议：</p>
+        <div class="code">
+          <div class="code-bar"><span>HTTP 请求</span><button class="copy" type="button">复制</button></div>
+          <pre><code>GET /index.html HTTP/1.1
+Host: www.example.com
+User-Agent: Mozilla/5.0 ...
+Accept: text/html
+
+<span class="cmt">（GET 通常没有请求体）</span></code></pre>
+        </div>
+        <div class="code">
+          <div class="code-bar"><span>HTTP 响应</span><button class="copy" type="button">复制</button></div>
+          <pre><code>HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 1234
+Set-Cookie: session=abc
+
+&lt;html&gt;...&lt;/html&gt;</code></pre>
+        </div>
+        <p>“无状态”指协议本身不记你的上下文——<strong>Cookie / Session / Token 就是在无状态协议上模拟状态</strong>的方案。请求头带 Cookie，服务器据此认出你。</p>
+        <p>常用方法：<code>GET</code>（取）、<code>POST</code>（提交）、<code>PUT</code>（整体更新）、<code>PATCH</code>（部分更新）、<code>DELETE</code>（删）、<code>HEAD</code>（只要头）、<code>OPTIONS</code>（探测支持的方法 / 跨域预检）。</p>
+
+        <h3>状态码</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>区段</th><th>含义</th><th>常见码</th></tr></thead>
+            <tbody>
+              <tr><td>2xx</td><td>成功</td><td>200 OK、201 Created、204 No Content</td></tr>
+              <tr><td>3xx</td><td>重定向</td><td>301 永久、302 临时、304 未修改（走缓存）</td></tr>
+              <tr><td>4xx</td><td>客户端错</td><td>400 请求格式错、401 未认证、403 无权限、404 不存在、405 方法不允许、429 太频繁</td></tr>
+              <tr><td>5xx</td><td>服务端错</td><td>500 内部错误、502 网关错误、503 不可用、504 网关超时</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>排障时常混淆 <strong>502 vs 504</strong>：</p>
+        <ul>
+          <li><strong>502 Bad Gateway</strong>：反向代理（Nginx / 网关）连上了后端，但后端返回了无效响应或直接断开——多半是后端崩了 / 重启中。</li>
+          <li><strong>504 Gateway Timeout</strong>：代理等后端响应超时——后端太慢或卡死。</li>
+        </ul>
+
+        <h3>HTTPS = HTTP + TLS</h3>
+        <p>TLS 提供三件事：</p>
+        <div class="cards">
+          <article class="card"><span class="k">加密</span><p>中间人看不到内容（防窃听）。</p></article>
+          <article class="card"><span class="k">身份认证</span><p>证书证明“你连的确实是 baidu.com”（防冒充）。</p></article>
+          <article class="card"><span class="k">完整性</span><p>数据被篡改能被发现（防篡改）。</p></article>
+        </div>
+        <p>TLS 握手（简化）：</p>
+        <div class="seq" aria-label="TLS 握手时序">
+          <div class="seq-head"><span>客户端</span><span>服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line right"><span class="msg">ClientHello：支持算法、随机数、SNI 域名</span></span><span class="who r">服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line left"><span class="msg">ServerHello + 证书</span></span><span class="who r">服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line right"><span class="msg">校验证书链，协商会话密钥</span></span><span class="who r">服务器</span></div>
+          <div class="seq-row"><span class="who">客户端</span><span class="line left"><span class="msg">之后全部用对称加密通信</span></span><span class="who r">服务器</span></div>
+        </div>
+        <ul>
+          <li><strong>证书由 CA（证书颁发机构）签发</strong>，CA 的根证书预装在操作系统 / 浏览器里。自签证书不在信任链里，所以浏览器报警告。</li>
+          <li><strong>抓包工具能解密 HTTPS，是因为它让你信任了它的 CA</strong>——它扮演中间人，和你建立一个 TLS、再和服务器建立一个 TLS（见 10.5）。</li>
+          <li>HTTPS 默认端口 <strong>443</strong>，HTTP 默认 <strong>80</strong>。</li>
+        </ul>
+
+        <h3>HTTP 版本演进（了解即可）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>版本</th><th>特点</th></tr></thead>
+            <tbody>
+              <tr><td>HTTP/1.0</td><td>每个请求一个 TCP 连接，用完就断</td></tr>
+              <tr><td>HTTP/1.1</td><td>默认 keep-alive，连接复用；但同一连接上请求串行（队头阻塞）</td></tr>
+              <tr><td>HTTP/2</td><td>一个 TCP 连接上<strong>多路复用</strong>、头部压缩（HPACK）、二进制分帧</td></tr>
+              <tr><td>HTTP/3</td><td>基于 UDP 的 QUIC，彻底绕开 TCP 层队头阻塞，0-RTT 建连</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>WebSocket 一句话</h3>
+        <p>先发一个带 <code>Upgrade: websocket</code> 的 HTTP 请求，服务器同意后，这条连接升级为<strong>全双工</strong>的 WebSocket（<code>ws://</code> / <code>wss://</code>），双方可以随时互发消息——适合聊天、实时推送、游戏。它解决的是“HTTP 只能客户端先问、服务器不能主动说”的问题。</p>
+      </section>
+
+      <section class="chapter" id="c10">
+        <header class="chapter-head">
+          <div class="chapter-num">10</div>
+          <div>
+            <h2>代理</h2>
+            <p class="chapter-sub">中间人的艺术。这一章请重点读。</p>
+          </div>
+        </header>
+
+        <h3>一句话定义</h3>
+        <p><strong>代理（Proxy）= 一个替别人转发网络流量的中间程序。</strong>你连的不是目标，而是代理；代理再替你去连目标，把结果带回来。</p>
+
+        <h3>正向代理 vs 反向代理</h3>
+        <p>这是最容易混的一对概念。记住一个判断法：</p>
+        <aside class="callout warn">
+          <span class="label">判断法</span>
+          <p><strong>看代理站在谁那边、由谁配置。</strong><br>代理<strong>替客户端</strong>出面向外访问 → <strong>正向代理</strong>（客户端知道并配置它）；代理<strong>替服务器</strong>站在门口接客 → <strong>反向代理</strong>（客户端不知道它后面是谁）。</p>
+        </aside>
+
+        <div class="grid2">
+          <div class="card">
+            <span class="k">正向代理 · 服务于客户端</span>
+            <div class="flow" style="margin:12px 0 0">
+              <div class="node"><span class="t">浏览器</span><span class="d">127.0.0.1:7890</span></div>
+              <div class="arrow">→</div>
+              <div class="node accent"><span class="t">正向代理</span><span class="d">替你去连</span></div>
+              <div class="arrow">→</div>
+              <div class="node"><span class="t">网站</span><span class="d">只看到代理 IP</span></div>
+            </div>
+            <p style="margin-top:10px">你配置了代理；目标网站只知道代理的地址。</p>
+          </div>
+          <div class="card">
+            <span class="k">反向代理 · 服务于服务器</span>
+            <div class="flow" style="margin:12px 0 0">
+              <div class="node"><span class="t">用户</span><span class="d">以为在访问网站</span></div>
+              <div class="arrow">→</div>
+              <div class="node accent"><span class="t">反向代理</span><span class="d">Nginx / 网关</span></div>
+              <div class="arrow">→</div>
+              <div class="node"><span class="t">后端集群</span><span class="d">服务器 1 / 2 / 3</span></div>
+            </div>
+            <p style="margin-top:10px">服务端配置；用户不知道后面是多少台机器。</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>正向代理</th><th>反向代理</th></tr></thead>
+            <tbody>
+              <tr><td>代表谁</td><td>客户端</td><td>服务器</td></tr>
+              <tr><td>谁配置</td><td>用户 / 系统 / 浏览器</td><td>服务端运维</td></tr>
+              <tr><td>目标可见性</td><td>代理知道你要访问谁</td><td>用户不知道后端是谁</td></tr>
+              <tr><td>典型用途</td><td>科学上网、公司出口管控、抓包、隐藏客户端 IP、缓存</td><td>Nginx 负载均衡、TLS 卸载、CDN、API 网关、隐藏后端、防攻击</td></tr>
+              <tr><td>典型软件</td><td>Clash、V2Ray、Charles、Fiddler、mitmproxy、Squid</td><td>Nginx、HAProxy、Traefik、云负载均衡（ALB / SLB）、CDN</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted">同一个 Nginx 可以同时扮演两个角色——看你怎么用它。</p>
+
+        <h3>代理协议：HTTP 代理 vs SOCKS</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>HTTP 代理</th><th>SOCKS 代理</th></tr></thead>
+            <tbody>
+              <tr><td>理解协议</td><td>理解 HTTP</td><td>不理解上层协议，只认 TCP / UDP 字节流</td></tr>
+              <tr><td>HTTPS 怎么走</td><td>用 <code>CONNECT host:443</code> 建立隧道，之后只转发密文</td><td>直接转发 TCP 连接</td></tr>
+              <tr><td>能代理什么</td><td>主要是 HTTP / HTTPS 流量</td><td>任意基于 TCP 的协议（SSH、数据库、游戏……），SOCKS5 还支持 UDP</td></tr>
+              <tr><td>地址写法</td><td><code>http://127.0.0.1:7890</code></td><td><code>socks5://127.0.0.1:7891</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>抓包工具（Charles / Fiddler / mitmproxy）用的是“HTTP 代理 + 中间人解密”；Clash 的 7890 端口通常是 HTTP 和 SOCKS <strong>混合端口</strong>，两种协议都认。</p>
+
+        <h3>代理在哪些地方配置（三层，重点）</h3>
+        <p>代理不会自动生效，必须“告诉程序去走代理”。有三个层级：</p>
+
+        <h4>① 应用自己配置（最精确）</h4>
+        <div class="code">
+          <div class="code-bar"><span>curl / git / npm / Gradle</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="cmt"># curl</span>
+curl --proxy http://127.0.0.1:7890 https://example.com
+
+<span class="cmt"># git</span>
+git config --global http.proxy http://127.0.0.1:7890
+git config --global https.proxy http://127.0.0.1:7890
+git config --global --unset http.proxy     <span class="cmt"># 取消</span>
+
+<span class="cmt"># npm</span>
+npm config set proxy http://127.0.0.1:7890
+npm config set https-proxy http://127.0.0.1:7890
+
+<span class="cmt"># Gradle（gradle.properties）</span>
+systemProp.http.proxyHost=127.0.0.1
+systemProp.http.proxyPort=7890
+systemProp.https.proxyHost=127.0.0.1
+systemProp.https.proxyPort=7890</code></pre>
+        </div>
+
+        <h4>② 系统代理（半自动）</h4>
+        <ul>
+          <li>Windows：设置 → 网络和 Internet → 代理（这是 WinINET 体系，IE / Edge / 大部分桌面 GUI 程序会读）。</li>
+          <li>macOS：系统设置 → 网络 → 代理。</li>
+        </ul>
+        <aside class="callout warn">
+          <span class="label">关键认知</span>
+          <p><strong>系统代理只对“遵循系统代理设置”的程序生效。</strong>大量命令行工具（curl 部分情况、git、Java 程序、Python 脚本）根本不读系统代理——所以会出现“浏览器能上，命令行不能上”。</p>
+        </aside>
+
+        <h4>③ 环境变量（命令行世界的“系统代理”）</h4>
+        <div class="code">
+          <div class="code-bar"><span>Windows cmd / PowerShell / Bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="cmt">:: Windows cmd</span>
+set HTTP_PROXY=http://127.0.0.1:7890
+set HTTPS_PROXY=http://127.0.0.1:7890
+
+<span class="cmt"># PowerShell</span>
+$env:HTTP_PROXY="http://127.0.0.1:7890"
+
+<span class="cmt"># Linux / macOS / Git Bash</span>
+export HTTP_PROXY=http://127.0.0.1:7890
+export HTTPS_PROXY=http://127.0.0.1:7890
+export ALL_PROXY=socks5://127.0.0.1:7891
+export NO_PROXY=localhost,127.0.0.1,*.internal,192.168.*</code></pre>
+        </div>
+        <ul>
+          <li>大小写（<code>HTTP_PROXY</code> / <code>http_proxy</code>）建议都设一份，不同工具认的不一样。</li>
+          <li><code>NO_PROXY</code> 里的地址<strong>不走代理</strong>——内网、localhost 必须放进去，否则本机调试流量也会被绕一圈甚至失败。</li>
+          <li>只对<strong>读取这些变量</strong>的程序生效（curl、wget、部分 git 操作、很多语言的标准库）。</li>
+        </ul>
+        <p>还有一种 <strong>TUN / 虚拟网卡模式</strong>（Clash TUN、各类 VPN 客户端）：在网卡层截获<strong>所有</strong>流量，不需要任何程序配合，是“全局生效”的方案，但粒度粗、可能影响内网访问。</p>
+
+        <h3>抓包型代理：Charles / Fiddler / mitmproxy 的原理</h3>
+        <p>这是 HTTPS 时代最“反直觉”的一环——为什么装了抓包工具，就能看到加密内容？</p>
+        <div class="diagram">
+          <pre>App ──TLS①──→ Charles ──TLS②──→ 服务器
+      ↑ 用 Charles 的证书        ↑ Charles 正常访问服务器</pre>
+          <p class="cap">Charles 本质是一个中间人（MITM）：两边各建一条 TLS，自己在中间看明文。</p>
+        </div>
+        <ol class="steps">
+          <li><span class="st">App 以为在和服务器握手</span><p>其实握手的对端是 Charles。</p></li>
+          <li><span class="st">Charles 出示自己的证书</span><p>由它自建的 CA 签发。</p></li>
+          <li><span class="st">你事先信任了 Charles 的 CA</span><p>把 CA 证书装进系统 / 浏览器信任列表 → App 验签通过。</p></li>
+          <li><span class="st">Charles 和服务器另建一条正常的 TLS 连接</span><p>于是它夹在中间，两边都是明文，能看能改。</p></li>
+        </ol>
+        <aside class="callout warn">
+          <span class="label">这恰好证明了 HTTPS 的安全性</span>
+          <p>不装那根证书，中间人就无法冒充——所以公用 Wi-Fi 下别乱点“信任此证书”。</p>
+        </aside>
+
+        <h4>在 Android 上抓包，两步缺一不可</h4>
+        <ol>
+          <li>手机 Wi-Fi 设置里填 HTTP 代理：<code>电脑局域网 IP:8888</code>（Charles 默认 8888）。</li>
+          <li>把 Charles 的 CA 证书装到手机上。</li>
+        </ol>
+        <p><strong>Android 7.0（API 24）以后有个坑</strong>：默认只信任系统 CA，不信任用户安装的 CA。所以只装证书，App 的 HTTPS 流量依然抓不到。解决办法：</p>
+        <ul>
+          <li>让 App 在 debug 包里配置信任用户证书（<code>res/xml/network_security_config.xml</code>）：</li>
+        </ul>
+        <div class="code">
+          <div class="code-bar"><span>network_security_config.xml</span><button class="copy" type="button">复制</button></div>
+          <pre><code>&lt;network-security-config&gt;
+    &lt;debug-overrides&gt;
+        &lt;trust-anchors&gt;
+            &lt;certificates src="user"/&gt;
+            &lt;certificates src="system"/&gt;
+        &lt;/trust-anchors&gt;
+    &lt;/debug-overrides&gt;
+&lt;/network-security-config&gt;</code></pre>
+        </div>
+        <p class="small muted"><code>debug-overrides</code> 只在 <code>android:debuggable=true</code> 时生效，release 包不受影响。</p>
+        <ul>
+          <li>或者把证书装成系统证书（需要 root）。</li>
+          <li>如果 App 做了 <strong>Certificate Pinning</strong>（固定证书），换任何证书都会被拒——这属于有意的安全设计，绕过它需要 hook（如 Frida），仅限合法授权场景。</li>
+        </ul>
+
+        <h3>代理的常见坑与排查</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>现象</th><th>可能原因</th><th>怎么查</th></tr></thead>
+            <tbody>
+              <tr><td>开了代理全网上不了</td><td>代理软件没启动 / 端口填错 / 规则把国内也代理了</td><td><code>netstat -ano | findstr :7890</code> 看代理端口在不在听；浏览器直接打开 <code>http://127.0.0.1:7890</code></td></tr>
+              <tr><td>浏览器能上，命令行不能</td><td>命令行不读系统代理</td><td>设环境变量 <code>HTTPS_PROXY</code>；或 <code>curl -v</code> 看连接过程</td></tr>
+              <tr><td>命令行能上，浏览器不能</td><td>环境变量没被浏览器继承 / 系统代理没开</td><td>检查系统代理设置</td></tr>
+              <tr><td>部分网站证书报错</td><td>公司防火墙 / 杀软做了中间人，或抓包工具没装证书</td><td>看证书颁发者是不是自家公司 / Charles</td></tr>
+              <tr><td>关了代理反而上不了网</td><td>环境变量 / 配置残留；或某些软件缓存了代理</td><td>清空 <code>HTTP(S)_PROXY</code>、<code>git config</code>、IDE 代理设置</td></tr>
+              <tr><td>内网 / 本机访问变慢或失败</td><td>流量被代理了</td><td><code>NO_PROXY</code> 加内网网段和 localhost</td></tr>
+              <tr><td>用代理后 git clone 慢</td><td>走了代理反而绕路</td><td>只给需要的域名配代理，或使用 <code>NO_PROXY</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>代理 vs VPN vs 内网穿透</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>代理</th><th>VPN</th><th>内网穿透</th></tr></thead>
+            <tbody>
+              <tr><td>作用层</td><td>应用层（HTTP / SOCKS）或 TUN</td><td>网卡层（整个网络栈）</td><td>反向连接：把内网服务发布出去</td></tr>
+              <tr><td>粒度</td><td>可精确到域名 / 进程</td><td>全局</td><td>精确到端口</td></tr>
+              <tr><td>典型代表</td><td>Clash、Fiddler、Nginx 反代</td><td>WireGuard、OpenVPN、公司 VPN 客户端</td><td>frp、ngrok、Tailscale、Cloudflare Tunnel</td></tr>
+              <tr><td>典型问题</td><td>只影响配置过的程序</td><td>全流量绕路，可能拖慢内网</td><td>依赖公网中转 / 穿透服务器</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted">很多人说的“开代理”，实际是代理客户端开了 TUN 模式——此时它表现得像一个 VPN。</p>
+      </section>
+
+      <section class="chapter" id="c11">
+        <header class="chapter-head">
+          <div class="chapter-num">11</div>
+          <div>
+            <h2>NAT、防火墙与内网穿透</h2>
+            <p class="chapter-sub">为什么外面的世界进不来。</p>
+          </div>
+        </header>
+
+        <h3>NAT 在干什么</h3>
+        <p>你家路由器后面的设备全是 <code>192.168.x.x</code>。访问外网时，路由器把源地址换成自己的公网 IP，并<strong>临时分配一个端口</strong>，记在 NAT 表里：</p>
+        <div class="diagram">
+          <pre>内网 192.168.1.100:54321  ──→ 路由器改写 ──→ 公网 1.2.3.4:60001 ──→ 服务器
+回包 1.2.3.4:60001        ←── 路由器查表  ←── 服务器
+        ↳ 转回 192.168.1.100:54321</pre>
+        </div>
+        <ul>
+          <li><strong>内网可以主动访问外网</strong>（由内向外发起，NAT 有记录）。</li>
+          <li><strong>外网无法主动访问内网</strong>（除非事先做了端口映射），因为你没发起过连接，NAT 表里没有对应条目。</li>
+          <li>所以 IPv4 时代，所有“从外面访问家里设备”的需求都要靠：端口映射、UPnP、内网穿透、或 P2P 打洞。</li>
+        </ul>
+
+        <h3>防火墙</h3>
+        <p>防火墙按规则决定哪些包进、哪些包出：</p>
+        <ul>
+          <li>通常策略：<strong>允许出站，默认拒绝入站</strong>（家用和服务器默认策略）。</li>
+          <li>Windows Defender 防火墙：控制面板 → 系统和安全 → Windows Defender 防火墙 → 高级设置。</li>
+          <li>Linux：<code>ufw</code>（Ubuntu）、<code>firewalld</code>（CentOS）、底层 <code>iptables</code> / <code>nftables</code>。</li>
+        </ul>
+        <aside class="callout warn">
+          <span class="label">经典现象</span>
+          <p>服务在 <code>0.0.0.0</code> 上监听了，本机 <code>localhost</code> 能访问，同局域网的手机却连不上——十有八九是 Windows 防火墙把入站拦了。解决：为程序放行入站规则，或（仅限可信网络）临时关闭防火墙测试。</p>
+        </aside>
+
+        <h3>三种“让外面访问进来”的方案</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>方案</th><th>要求</th><th>适合</th></tr></thead>
+            <tbody>
+              <tr><td>路由器端口映射</td><td>有公网 IP 且能登录路由器</td><td>家庭 NAS、自建服务</td></tr>
+              <tr><td>UPnP</td><td>路由器支持且开启（很多路由器默认关，且有安全风险）</td><td>临时、简单场景</td></tr>
+              <tr><td>内网穿透（frp / ngrok / Tailscale / Cloudflare Tunnel）</td><td>一台有公网 IP 的中转机器（或用服务商）</td><td>没有公网 IP、经常变化的开发机</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>frp 的模型：内网机器主动<strong>向外</strong>连公网服务器（所以能穿过 NAT），公网服务器把收到的请求转发回内网机器——本质是“反向代理 + 打洞”。</p>
+      </section>
+
+      <section class="chapter" id="c12">
+        <header class="chapter-head">
+          <div class="chapter-num">12</div>
+          <div>
+            <h2>抓包与排查工具箱</h2>
+            <p class="chapter-sub">按问题选工具，比上来就抓包高效。</p>
+          </div>
+        </header>
+
+        <h3>按问题选工具</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>问题</th><th>工具</th></tr></thead>
+            <tbody>
+              <tr><td>域名能解析吗？解析到哪个 IP？</td><td><code>nslookup</code> / <code>dig</code> / <code>Resolve-DnsName</code></td></tr>
+              <tr><td>IP 能通吗？</td><td><code>ping</code>（注意：ICMP 可能被防火墙禁用，“ping 不通”不代表服务不通）</td></tr>
+              <tr><td>到目标经过哪些路由器？在哪断？</td><td><code>tracert</code>（Win）/ <code>traceroute</code>（Linux / macOS）</td></tr>
+              <tr><td>端口开了吗？</td><td><code>Test-NetConnection -Port</code> / <code>nc -zv</code> / <code>telnet</code></td></tr>
+              <tr><td>服务响应什么？状态码？头？</td><td><code>curl -v</code> / <code>curl -I</code></td></tr>
+              <tr><td>谁占着端口？</td><td><code>netstat -ano</code> / <code>ss -tlnp</code> / <code>lsof -i</code></td></tr>
+              <tr><td>本地路由和网关对不对？</td><td><code>route print</code> / <code>ip route</code></td></tr>
+              <tr><td>包的 MAC / IP 到底是什么？</td><td><code>arp -a</code> / <code>ip neigh</code></td></tr>
+              <tr><td>包里到底有什么？</td><td>Wireshark（图形）、<code>tcpdump</code>（命令行）</td></tr>
+              <tr><td>HTTPS 握手和证书细节？</td><td><code>openssl s_client -connect host:443 -servername host</code></td></tr>
+              <tr><td>连接数、状态分布？</td><td><code>netstat -ano</code> 配合 <code>findstr</code> / <code>ss -s</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>推荐的排查顺序（从下往上）</h3>
+        <ol class="steps">
+          <li><span class="st">网卡和网关正常吗？</span><p><code>ipconfig</code> / <code>route print</code>，<code>ping</code> 网关。</p></li>
+          <li><span class="st">DNS 解析得出来吗？</span><p><code>nslookup example.com</code>。</p></li>
+          <li><span class="st">IP 通吗？</span><p><code>ping 8.8.8.8</code> / <code>ping example.com</code>。</p></li>
+          <li><span class="st">目标端口通吗？</span><p><code>Test-NetConnection example.com -Port 443</code>。</p></li>
+          <li><span class="st">服务答应吗？</span><p><code>curl -v https://example.com</code>。</p></li>
+          <li><span class="st">应用逻辑对不对？</span><p>看响应码、响应体、服务端日志。</p></li>
+        </ol>
+        <p>一次性排除大范围可能，比上来就打开 Wireshark 高效得多。</p>
+
+        <h3>curl 高频用法</h3>
+        <div class="code">
+          <div class="code-bar"><span>bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>curl -v https://example.com              <span class="cmt"># 显示连接、握手、请求、响应的全过程</span>
+curl -I https://example.com              <span class="cmt"># 只看响应头（HEAD 请求）</span>
+curl -X POST -d '{"a":1}' -H "Content-Type: application/json" https://api.example.com
+curl --proxy http://127.0.0.1:7890 https://example.com   <span class="cmt"># 指定代理</span>
+curl -k https://example.com              <span class="cmt"># 忽略证书校验（仅调试，勿用于生产）</span>
+curl --resolve example.com:443:1.2.3.4 https://example.com  <span class="cmt"># 强制把域名指向某个 IP</span>
+curl -o /dev/null -s -w "%{http_code} %{time_total}s\n" https://example.com  <span class="cmt"># 只看状态码和耗时</span></code></pre>
+        </div>
+
+        <h3>Wireshark / tcpdump 一句话</h3>
+        <ul>
+          <li><strong>Wireshark</strong>：图形化抓包，能按协议分层展开每个包，过滤语法强大（如 <code>tcp.port == 443</code>）。抓 HTTPS 只能看到加密后的内容，除非配合 TLS 密钥日志或中间人证书。</li>
+          <li><strong>tcpdump</strong>：服务器上没有 GUI 时的选择，<code>tcpdump -i any -n port 443</code>，抓成 pcap 拖回本地用 Wireshark 分析。</li>
+        </ul>
+      </section>
+
+      <div class="rule-dot"><span>· · ·</span></div>
+
+      <section class="chapter" id="c13">
+        <header class="chapter-head">
+          <div class="chapter-num">13</div>
+          <div>
+            <h2>Android 开发中的网络</h2>
+            <p class="chapter-sub">模拟器、真机、抓包与 Gradle 代理。</p>
+          </div>
+        </header>
+
+        <h3>模拟器访问宿主机：10.0.2.2</h3>
+        <p>Android 模拟器运行在一个虚拟网络里：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>模拟器里访问</th><th>实际指向</th></tr></thead>
+            <tbody>
+              <tr><td><code>10.0.2.2</code></td><td><strong>宿主电脑</strong>（localhost）</td></tr>
+              <tr><td><code>127.0.0.1</code></td><td>模拟器自己</td></tr>
+              <tr><td><code>10.0.2.3</code></td><td>模拟器网关</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>所以电脑上起了 8080 的后端，模拟器里要访问 <code>http://10.0.2.2:8080</code>，而不是 <code>localhost:8080</code>。</p>
+
+        <h3>adb forward 与 adb reverse</h3>
+        <div class="code">
+          <div class="code-bar"><span>bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="cmt"># 电脑的 8080 → 手机的 8080（把手机上的服务映射到电脑，调试 / 抓包常用）</span>
+adb forward tcp:8080 tcp:8080
+
+<span class="cmt"># 手机的 8080 → 电脑的 8080（真机访问电脑上的本地后端）</span>
+adb reverse tcp:8080 tcp:8080</code></pre>
+        </div>
+        <p><code>adb reverse</code> 是真机调试的救星：从此手机 App 里写 <code>http://127.0.0.1:8080</code> 就能访问到<strong>电脑上</strong>的后端，不用再查电脑局域网 IP、也不用担心 Wi-Fi 变了。</p>
+
+        <h3>真机抓包流程（Charles 为例）</h3>
+        <ol class="steps">
+          <li><span class="st">同一网络</span><p>手机和电脑连<strong>同一个 Wi-Fi</strong>。</p></li>
+          <li><span class="st">开启代理</span><p>电脑上 Charles 开启代理（默认 8888），查电脑局域网 IP：<code>ipconfig</code>。</p></li>
+          <li><span class="st">设置手机代理</span><p>手机 Wi-Fi → 修改网络 → 代理 → 手动 → 填 <code>电脑IP:8888</code>。</p></li>
+          <li><span class="st">安装证书</span><p>手机浏览器访问 <code>chls.pro/ssl</code> 下载并安装证书（设置 → 安全 → 安装 CA 证书）。</p></li>
+          <li><span class="st">处理 Android 7.0+ 限制</span><p>App 需要在 <code>network_security_config</code> 中信任 user 证书（见 10.5），或装系统证书。</p></li>
+          <li><span class="st">抓完取消代理</span><p>否则离开这个 Wi-Fi 后手机无法上网。</p></li>
+        </ol>
+
+        <h3>Android Studio / Gradle 代理</h3>
+        <p>Android Studio 自带代理设置：Settings → Appearance &amp; Behavior → System Settings → HTTP Proxy，可检测系统代理。</p>
+        <p>Gradle 更常单独配置（<code>gradle.properties</code>）：</p>
+        <div class="code">
+          <div class="code-bar"><span>gradle.properties</span><button class="copy" type="button">复制</button></div>
+          <pre><code>systemProp.http.proxyHost=127.0.0.1
+systemProp.http.proxyPort=7890
+systemProp.https.proxyHost=127.0.0.1
+systemProp.https.proxyPort=7890</code></pre>
+        </div>
+        <p class="small muted">Gradle 的代理是<strong>进程级</strong>的，改完要重启构建；如果只想让依赖下载走代理而访问本地仓库不走，需要额外配 <code>systemProp.http.nonProxyHosts=localhost|127.0.0.1</code>。</p>
+
+        <h3>App 里的 localhost ≠ 你的电脑</h3>
+        <p>App 运行在手机 / 模拟器上，<code>localhost</code> 指的是<strong>那台手机</strong>。访问开发机后端必须用 <code>10.0.2.2</code>（模拟器）或 <code>adb reverse</code> + <code>localhost</code>（真机），或电脑的局域网 IP（需同一网络且防火墙放行）。</p>
+
+        <h3>无线调试</h3>
+        <div class="code">
+          <div class="code-bar"><span>bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>adb pair 手机IP:配对端口      <span class="cmt"># Android 11+ 配对</span>
+adb connect 手机IP:5555</code></pre>
+        </div>
+        <p>一次配好后 <code>adb reverse</code> / 抓包都省去 USB 线。</p>
+      </section>
+
+      <section class="chapter" id="c14">
+        <header class="chapter-head">
+          <div class="chapter-num">14</div>
+          <div>
+            <h2>直播、视频聊天与游戏</h2>
+            <p class="chapter-sub">同样是“视频”，为什么有的能等，有的等不了。</p>
+          </div>
+        </header>
+
+        <p>前面的章节讲的是“路怎么铺”。这一章看三种最典型的实时业务——直播、视频通话、网络游戏——它们跑在同一张网络上，却做了完全不同的取舍。理解了取舍，很多“玄学卡顿”就能对上号。</p>
+
+        <h3>先分清三种“视频”</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>场景</th><th>延迟目标</th><th>常见传输</th><th>核心策略</th></tr></thead>
+            <tbody>
+              <tr><td><strong>视频点播</strong>（看剧、回放）</td><td>几秒也无所谓</td><td>HTTP over TCP（HLS / DASH）</td><td>先缓冲，再播放；稳定优先</td></tr>
+              <tr><td><strong>直播</strong>（秀场、赛事、带货）</td><td>1–30 秒</td><td>RTMP / SRT / HLS / HTTP-FLV / WebRTC</td><td>在延迟和卡顿之间取平衡</td></tr>
+              <tr><td><strong>视频通话</strong>（1v1、会议）</td><td>100–300 毫秒</td><td>SRTP over UDP（WebRTC）</td><td>宁可丢一点，也不能等</td></tr>
+              <tr><td><strong>网络游戏</strong></td><td>10–100 毫秒</td><td>UDP 为主</td><td>状态实时同步，旧数据没价值</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <aside class="callout tip">
+          <span class="label">一句话</span>
+          <p><strong>延迟和稳定是一对跷跷板。</strong>越能容忍延迟的业务，越敢用缓冲和重传换稳定；越要求实时，越只能接受丢包。</p>
+        </aside>
+
+        <h3>直播：一条链路，四种延迟</h3>
+        <div class="flow">
+          <div class="node"><span class="t">主播采集</span><span class="d">摄像头 / 麦克风 / 游戏画面</span></div>
+          <div class="arrow">→</div>
+          <div class="node accent"><span class="t">推流</span><span class="d">RTMP · SRT</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><span class="t">直播服务器</span><span class="d">转码 · 切片 · 录制</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><span class="t">CDN</span><span class="d">分发到边缘节点</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><span class="t">观众</span><span class="d">HLS · FLV · WebRTC</span></div>
+        </div>
+
+        <h4>每一段各走什么协议</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>环节</th><th>常见协议</th><th>传输</th><th>特点</th></tr></thead>
+            <tbody>
+              <tr><td>推流（主播 → 服务器）</td><td>RTMP</td><td>TCP 1935</td><td>兼容性最好，可靠但有队头阻塞，延迟容易累积</td></tr>
+              <tr><td>推流（低延迟）</td><td>SRT</td><td>UDP</td><td>自带重传和加密，适合弱网、跨地域传输</td></tr>
+              <tr><td>播放（普通直播）</td><td>HLS / MPEG-DASH</td><td>HTTP over TCP</td><td>切片 + 缓冲，兼容所有浏览器和 CDN，延迟高</td></tr>
+              <tr><td>播放（低延迟）</td><td>HTTP-FLV</td><td>HTTP over TCP</td><td>长连接流式传输，延迟 1–3 秒，国内常见</td></tr>
+              <tr><td>播放（超低延迟）</td><td>WebRTC</td><td>SRTP over UDP</td><td>延迟可到 1 秒内，成本高，适合连麦 / 互动直播</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>为什么直播总是“慢半拍”</h4>
+        <p>以 HLS 为例：服务器把视频切成一个个小文件（通常是 2–6 秒一段），播放器要先下载一段、缓冲几段，才开始播放。这个“切片 + 缓冲”的设计让它非常稳定、非常容易走 CDN，但代价就是延迟。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>方案</th><th>典型延迟</th><th>适合</th></tr></thead>
+            <tbody>
+              <tr><td>普通 HLS / DASH</td><td>6–30 秒</td><td>点播、普通直播、对延迟不敏感的场景</td></tr>
+              <tr><td>LL-HLS（低延迟 HLS）</td><td>2–5 秒</td><td>在兼容性和延迟之间取平衡</td></tr>
+              <tr><td>HTTP-FLV</td><td>1–3 秒</td><td>国内直播常见，浏览器需额外支持</td></tr>
+              <tr><td>WebRTC / SRT</td><td>0.5–1 秒</td><td>连麦、互动直播、赛事低延迟</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>直播常见现象</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>现象</th><th>可能原因</th><th>排查方向</th></tr></thead>
+            <tbody>
+              <tr><td>开头一直转圈，迟迟不出画面</td><td>DNS / TLS 慢、CDN 回源慢、切片还没生成、播放器缓冲目标太大</td><td>看首帧耗时；换 CDN 节点 / 线路；检查推流是否已出关键帧</td></tr>
+              <tr><td>看着看着开始缓冲转圈</td><td>带宽不足、Wi-Fi 抖动、TCP 重传、CDN 边缘节点异常</td><td>看播放器缓冲长度和码率；降清晰度；换有线 / 换节点</td></tr>
+              <tr><td>画质突然变糊</td><td>自适应码率（ABR）降档：带宽下降或缓冲不足</td><td>看码率切换记录；确认是网络问题还是源流问题</td></tr>
+              <tr><td>延迟十几秒，主播和观众互动对不上</td><td>HLS 分片 + 播放器缓冲；协议本身的延迟</td><td>换 LL-HLS / HTTP-FLV / WebRTC；减小缓冲</td></tr>
+              <tr><td>弹幕比画面快很多</td><td>弹幕走 WebSocket/TCP 实时通道，视频走分片缓冲</td><td>两条链路延迟不同，属正常现象；可做弹幕延迟同步</td></tr>
+              <tr><td>只有直播卡，网页 / 视频通话正常</td><td>直播码率高（尤其 4K）、UDP 被限速、CDN 节点绕路</td><td>降码率；换线路；对比不同 CDN 节点</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>视频通话：为什么声音还在，画面却卡住</h3>
+        <p>先记住一件事：视频通话里，<strong>信令和媒体是两条完全不同的路</strong>。信令（呼叫、协商）走 TCP/TLS；真正的音视频走 SRTP/UDP。声音和画面又是两条独立的 RTP 流，各自有码率、时间和优先级。</p>
+        <div class="flow">
+          <div class="node"><span class="t">你</span><span class="d">麦克风 + 摄像头</span></div>
+          <div class="arrow">→</div>
+          <div class="node accent"><span class="t">媒体通道</span><span class="d">SRTP / UDP · ICE 打洞</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><span class="t">对方</span><span class="d">音频流 + 视频流分开</span></div>
+        </div>
+
+        <h4>音频和视频的“体量”差了一个数量级</h4>
+        <div class="cards">
+          <article class="card"><span class="k">音频 · Opus</span><p>典型码率 <strong>24–40 kbps</strong>，每 20 毫秒一个小包。数据量小、包也小，抗丢包能力强。</p></article>
+          <article class="card"><span class="k">视频 · VP8 / H.264 / AV1</span><p>360p 约 <strong>300–500 kbps</strong>，720p 约 <strong>1–2.5 Mbps</strong>，1080p 可到 <strong>2–4 Mbps</strong>。帧大、关键帧更大。</p></article>
+          <article class="card"><span class="k">优先级</span><p>拥塞控制通常<strong>优先保音频</strong>：带宽不够时先降视频分辨率 / 帧率，甚至暂停视频，音频继续。</p></article>
+        </div>
+        <p>所以“声音正常、画面卡住”往往不是玄学，而是系统在带宽不足时做出的合理取舍。</p>
+
+        <h4>画面定格的 5 个常见原因</h4>
+        <ol class="steps">
+          <li><span class="st">带宽不足，视频被降码率或暂停</span><p>拥塞控制发现可用带宽下降，先牺牲视频。音频码率低，继续传输。验证：WebRTC 统计里视频码率骤降、音频码率正常。</p></li>
+          <li><span class="st">视频丢包，解码器在等下一个关键帧</span><p>视频帧之间有依赖（P 帧参考前面的帧），丢一个包可能让后续帧都无法解码，只能等 I 帧（关键帧）。通话的 GOP 通常 1–4 秒，所以画面会定格一会儿再恢复。验证：<code>framesDecoded</code> 停住、<code>packetsLost</code> 上升、频繁发 PLI / FIR 请求关键帧。</p></li>
+          <li><span class="st">视频采集或编码卡住</span><p>摄像头被其他 App 占用、编码器过载、GPU 忙。音频采集不受影响。验证：<code>framesCaptured</code> / <code>framesEncoded</code> 不再增长，CPU / GPU 占用高。</p></li>
+          <li><span class="st">对方关了摄像头或切到后台</span><p>对方的视频 track 被静音或停止，音频 track 还在。验证：看对方视频 track 状态，或直接问一句。</p></li>
+          <li><span class="st">渲染 / 解码器异常</span><p>收到帧但渲染不出来，音频独立播放。验证：本地 <code>freezeCount</code>、解码错误日志、切前后台是否恢复。</p></li>
+        </ol>
+
+        <h4>其他常见现象</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>现象</th><th>更可能的原因</th><th>怎么验证</th></tr></thead>
+            <tbody>
+              <tr><td>有声音、一直黑屏</td><td>摄像头权限 / 被占用、track 未启用、关键帧一直没到</td><td>看本地预览；<code>framesCaptured</code>；重新开摄像头</td></tr>
+              <tr><td>有画面、没有声音</td><td>麦克风静音 / 被占用、音频 track 停止、切了输入设备、音频丢包严重</td><td>看麦克风电平、<code>packetsLost</code>（音频）、系统输入设备</td></tr>
+              <tr><td>进房一直“连接中”</td><td>信令通了，但 ICE 打洞失败；公司 / 酒店封 UDP；NAT 严格</td><td>看 ICE 状态；强制 TURN over TCP/TLS 443；换网络</td></tr>
+              <tr><td>通话几十秒后自己断</td><td>NAT 映射超时、防火墙回收 UDP 表项、keepalive 不足</td><td>看是否固定时长断开；抓包看是否还有 STUN / RTP 保活</td></tr>
+              <tr><td>机器人音、断续</td><td>音频丢包 / 抖动；Wi-Fi 干扰；CPU 过载</td><td>看 <code>packetsLost</code>、<code>jitter</code>；换有线</td></tr>
+              <tr><td>回声</td><td>声学回声（外放 → 麦克风），不是网络问题</td><td>戴耳机；检查 AEC（回声消除）是否开启</td></tr>
+              <tr><td>唇音不同步</td><td>音视频两路 jitter buffer 不同、时间戳 / 同步机制异常</td><td>看 A/V sync 统计；换设备对比</td></tr>
+              <tr><td>画面马赛克 / 花屏</td><td>视频丢包，FEC 不足以恢复</td><td><code>packetsLost</code>、NACK 统计；降码率 / 换网络</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <aside class="callout warn">
+          <span class="label">关键认知</span>
+          <p>“声音还在”不代表网络好。音频只有几十 kbps，且被优先保护；视频几百 kbps 到几 Mbps，是最先被牺牲的那一路。排查时不要只测“能不能上网”，要看<strong>视频码率、丢包、关键帧</strong>。</p>
+        </aside>
+
+        <h3>游戏：高 ping、丢包、抖动与 NAT</h3>
+
+        <h4>ping 到底是什么</h4>
+        <p><strong>ping 值 = RTT（Round-Trip Time，往返时延）</strong>：从你发出一个包，到收到对方回应，中间花的时间。它不等于带宽，也不等于“网速”。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>RTT</th><th>体感</th></tr></thead>
+            <tbody>
+              <tr><td>&lt; 50 ms</td><td>很跟手，竞技游戏比较舒服</td></tr>
+              <tr><td>50–100 ms</td><td>能感知到一点延迟，多数游戏可玩</td></tr>
+              <tr><td>100–200 ms</td><td>明显迟滞，射击 / 格斗类开始吃亏</td></tr>
+              <tr><td>&gt; 200 ms</td><td>“我明明打中了”“我怎么回拉了”</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>游戏里的延迟 ≈ 网络 RTT + 服务器 tick 间隔 + 客户端渲染延迟。所以 ping 低也不一定完全跟手，还要看服务器 tick rate（常见 20–128 Hz）。另外，测速网站测的是带宽和就近节点，<strong>不代表你到游戏服务器的 RTT</strong>——以游戏内网络图为准。</p>
+
+        <h4>为什么高 ping 会“打不中”</h4>
+        <ul>
+          <li><strong>客户端预测</strong>：你按下移动 / 开火，本地立刻表现，不用等服务器确认。</li>
+          <li><strong>服务器权威 + 校正</strong>：服务器收到你的操作时，世界已经过去了一个 RTT。它按自己的状态计算，再把结果发回；如果和你本地预测不一致，客户端就会“拉回”到服务器位置——这就是高 ping 下的<strong>橡皮筋效应</strong>。</li>
+          <li><strong>延迟补偿（lag compensation）</strong>：服务器会回看“射击者当时看到的世界”，所以高 ping 的人有时反而有“探头优势”；但整体体验仍然更差，尤其是被击中判定。</li>
+        </ul>
+
+        <h4>高 ping 的常见来源</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>来源</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>物理距离</td><td>光在光纤里约 20 万公里/秒，跨洲往返天然 150–300 ms，换什么套餐都没用</td></tr>
+              <tr><td>路由绕行</td><td>运营商互联 / 国际出口绕路，tracert 能看到多出来的跳数</td></tr>
+              <tr><td>Wi-Fi</td><td>2.4 GHz 干扰、穿墙衰减、重传；5 GHz 更好，但距离短</td></tr>
+              <tr><td>Bufferbloat</td><td>家里有人下载 / 看 4K 时，路由器队列堆积，ping 从 10 ms 飙到 200 ms</td></tr>
+              <tr><td>VPN / 代理</td><td>绕路 + 加密开销，游戏通常不建议开</td></tr>
+              <tr><td>服务器负载</td><td>服务器 tick 抖动、排队，和你的网络无关</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>丢包和抖动：比高 ping 更难受</h4>
+        <div class="grid2">
+          <div class="card"><span class="k">丢包（Packet Loss）</span><p>状态更新丢了就丢了（UDP 不重传）。表现：瞬移、回拉、技能按了没反应、队友看你原地走。关键事件可能额外重发，但位置更新通常不补。</p></div>
+          <div class="card"><span class="k">抖动（Jitter）</span><p>延迟忽高忽低。表现：一会儿跟手一会儿卡顿，比稳定高延迟更难预测。游戏用插值 / 外推来掩盖，但抖动太大就会“时快时慢”。</p></div>
+        </div>
+
+        <h4>NAT 类型：为什么连不上好友 / 语音失败</h4>
+        <p>很多游戏 / 语音走 P2P，需要双方直接打洞。NAT 越严格，打洞越容易失败：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>NAT 类型</th><th>表现</th><th>解决</th></tr></thead>
+            <tbody>
+              <tr><td>Open（开放）</td><td>基本能直连任何人</td><td>—</td></tr>
+              <tr><td>Moderate（中等）</td><td>大部分能连，部分好友连不上</td><td>开 UPnP、端口映射、换游戏内置中继</td></tr>
+              <tr><td>Strict（严格）</td><td>经常只能连服务器，P2P / 派对语音失败</td><td>端口映射、DMZ（谨慎）、中继服务器</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>游戏现象速查</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>现象</th><th>最可能的原因</th><th>验证 / 缓解</th></tr></thead>
+            <tbody>
+              <tr><td>高 ping，操作明显延迟</td><td>物理距离、路由绕行、Wi-Fi、VPN</td><td>换服务器 / 节点；有线；关闭代理</td></tr>
+              <tr><td>人物瞬移、回拉（橡皮筋）</td><td>丢包 + 客户端预测校正</td><td>看游戏内丢包率；换有线；避开 Wi-Fi 干扰</td></tr>
+              <tr><td>技能 / 射击不生效</td><td>丢包、服务器 tick、命中判定</td><td>看网络图；换延迟更低的服务器</td></tr>
+              <tr><td>时快时慢</td><td>抖动（jitter）</td><td>看 jitter 指标；独享网络；有线</td></tr>
+              <tr><td>连不上好友 / 派对语音失败</td><td>NAT 严格、P2P 打洞失败</td><td>看 NAT 类型；开 UPnP / 端口映射；用中继</td></tr>
+              <tr><td>下载时游戏卡</td><td>Bufferbloat（路由器队列）</td><td>暂停下载；开 QoS / SQM；限速</td></tr>
+              <tr><td>语音断断续续</td><td>UDP 丢包、带宽竞争、Wi-Fi</td><td>优先语音流量；有线；关后台下载</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <aside class="callout note">
+          <span class="label">反直觉的事实</span>
+          <p>网络游戏其实<strong>不吃带宽</strong>：多数游戏上下行只有 <strong>50–150 kbps</strong>，远小于一个 4K 视频。它吃的是<strong>延迟、丢包和抖动</strong>。所以“我家 1000 兆宽带”并不能保证游戏不卡。</p>
+        </aside>
+
+        <h3>排查工具箱</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>场景</th><th>工具</th><th>看什么</th></tr></thead>
+            <tbody>
+              <tr><td>视频通话</td><td>Chrome / Edge <code>chrome://webrtc-internals</code>；Firefox <code>about:webrtc</code></td><td>视频码率、<code>packetsLost</code>、<code>jitter</code>、<code>framesDecoded</code>、<code>freezeCount</code>、ICE 状态</td></tr>
+              <tr><td>视频通话 / 会议</td><td>Zoom / Teams 的“统计信息”面板</td><td>发送 / 接收码率、丢包、抖动、CPU、分辨率</td></tr>
+              <tr><td>直播</td><td>播放器统计面板（HLS.js、FLV 播放器、平台调试面板）</td><td>当前码率、缓冲长度、丢帧、首帧耗时、CDN 节点</td></tr>
+              <tr><td>游戏</td><td>游戏内网络图 / 计分板延迟</td><td>ping、丢包、jitter、服务器 tick</td></tr>
+              <tr><td>通用网络</td><td><code>ping</code> / <code>tracert</code> / <code>pathping</code> / <code>mtr</code></td><td>RTT、哪一跳开始丢包、路由是否绕行</td></tr>
+              <tr><td>抓包</td><td>Wireshark（RTP / UDP）</td><td>RTP 流列表、丢包、抖动、时间戳；SRTP 内容加密，只能看流量特征</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code">
+          <div class="code-bar"><span>网络诊断</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="cmt"># 持续 ping 游戏服务器（Windows）</span>
+ping -t 游戏服务器IP
+
+<span class="cmt"># 看路由和每一跳延迟（Windows / Linux / macOS）</span>
+tracert 游戏服务器IP
+mtr 游戏服务器IP
+
+<span class="cmt"># Windows 综合路径 + 丢包统计</span>
+pathping 游戏服务器IP</code></pre>
+        </div>
+        <p class="small muted">注意：不少游戏服务器会禁用 ICMP，<code>ping</code> 不通不代表游戏连不上；以游戏内网络图为准。</p>
+
+        <div class="grid2">
+          <div class="card"><span class="k">直播的记忆点</span><p>延迟换稳定。HLS 稳但慢，WebRTC 快但贵；卡顿先看缓冲和码率。</p></div>
+          <div class="card"><span class="k">通话的记忆点</span><p>音频优先、视频可丢。声音还在画面卡，多半是带宽或关键帧问题。</p></div>
+          <div class="card"><span class="k">游戏的记忆点</span><p>延迟和丢包比带宽重要。高 ping 回拉、丢包瞬移、抖动时快时慢。</p></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="c15">
+        <header class="chapter-head">
+          <div class="chapter-num">15</div>
+          <div>
+            <h2>常见困惑 FAQ</h2>
+            <p class="chapter-sub">十二个最容易卡住的问题。</p>
+          </div>
+        </header>
+
+        <details class="box faq" open>
+          <summary><span><span class="qmark">Q1</span>127.0.0.1、localhost、0.0.0.0 到底什么区别？</span></summary>
+          <div class="body">
+            <p><code>127.0.0.1</code>：本机回环，只有本机能访问。</p>
+            <p><code>localhost</code>：主机名，现代系统常优先解析为 IPv6 的 <code>::1</code>，可能与你只监听 IPv4 的服务对不上。</p>
+            <p><code>0.0.0.0</code>：监听时表示“所有网卡都监听”，局域网其他设备可访问；作为访问目标没有意义。</p>
+            <p>服务端代码里 bind 地址选 <code>127.0.0.1</code> 还是 <code>0.0.0.0</code>，直接决定“别人能不能连你的服务”。</p>
+          </div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q2</span>端口被占用怎么办？</span></summary>
+          <div class="body"><p><code>netstat -ano | findstr :端口</code> 找到 PID → <code>tasklist</code> 确认进程 → <code>taskkill /PID xxx /F</code>。如果 <code>netstat</code> 看不到占用但依然报错，多半是 <code>TIME_WAIT</code>，等一分钟。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q3</span>为什么浏览器能上网、命令行不行？</span></summary>
+          <div class="body"><p>系统代理只影响“读系统代理设置”的程序；命令行工具普遍不读。给命令行设 <code>HTTP_PROXY</code> / <code>HTTPS_PROXY</code> 环境变量，或给具体工具单独配（git / npm / gradle）。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q4</span>为什么 ping 得通，网页还是打不开？</span></summary>
+          <div class="body"><p><code>ping</code> 走 ICMP，只证明 IP 层通。网页需要 443 端口、TLS、DNS、应用逻辑全通。依次用 <code>Test-NetConnection -Port 443</code>、<code>curl -v</code> 排查。反过来，ping 不通也可能只是防火墙禁了 ICMP，不代表服务挂了。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q5</span>同一个 Wi-Fi 下，手机访问不了电脑上的服务？</span></summary>
+          <div class="body"><p>三板斧：① 服务是否监听 <code>0.0.0.0</code>；② 电脑防火墙是否放行该端口；③ 手机和电脑是否真的在同一网段（访客 Wi-Fi 常做隔离）。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q6</span>一个端口能不能被两个程序同时监听？</span></summary>
+          <div class="body"><p>同一个 IP 上不行（会 <code>EADDRINUSE</code>）；但如果一个监听 <code>127.0.0.1:8080</code>、另一个监听 <code>192.168.1.10:8080</code>，或者一个 TCP 一个 UDP，则可以共存——因为绑定的“地址 + 协议”不同。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q7</span>为什么抓包工具抓不到 HTTPS 内容？</span></summary>
+          <div class="body"><p>因为它默认只是转发密文。要看明文，需要它做中间人，并且客户端信任它的 CA 证书（见 10.5）。没装证书 = 抓到的只有加密流量和域名（SNI）。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q8</span>公司电脑为什么浏览器不报警、但命令行工具报证书错误？</span></summary>
+          <div class="body"><p>公司防火墙 / 杀软对 HTTPS 做了中间人，其根证书被装进了<strong>系统的信任库</strong>，浏览器和系统程序都信任；但 Java、Python、Node 等往往有<strong>自己独立的信任库</strong>（如 JRE 的 cacerts），不认系统证书 → 报错。解决办法：把公司根证书导入对应运行时。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q9</span>DNS 解析出来的 IP 和我预期不一样？</span></summary>
+          <div class="body"><p>可能是 CDN 就近调度（正常），也可能是 DNS 污染 / 劫持（异常）。用不同 DNS 服务器各查一次对比：<code>nslookup 域名 8.8.8.8</code> vs <code>nslookup 域名 223.5.5.5</code>。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q10</span>HTTPS 一定安全吗？</span></summary>
+          <div class="body"><p>协议本身安全，但有前提：① 证书真的可信（别乱装根证书）；② 系统时间准确（证书有过期时间）；③ 应用没被其他中间人接管。公用网络下弹出的“安装证书”提示一律拒绝。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q11</span>交换机、路由器到底谁管什么？</span></summary>
+          <div class="body"><p>交换机在<strong>一个局域网内部</strong>按 MAC 转发，让同一网段的设备互相通信；路由器在<strong>不同网络之间</strong>按 IP 转发，是内网通向外网的关口。家里那个“路由器”是多合一设备，同时内置了交换机、无线 AP、DHCP、NAT 等功能。</p></div>
+        </details>
+
+        <details class="box faq">
+          <summary><span><span class="qmark">Q12</span>为什么家里断网了，手机连 Wi-Fi 还显示“已连接”？</span></summary>
+          <div class="body"><p>“连上 Wi-Fi”只说明你连上了路由器 / AP 的二层网络；能不能上网取决于路由器的 WAN 口、拨号、NAT、运营商链路——那正是交换机之外的另一层。</p></div>
+        </details>
+      </section>
+
+      <section class="chapter" id="c16">
+        <header class="chapter-head">
+          <div class="chapter-num">16</div>
+          <div>
+            <h2>命令与配置速查</h2>
+            <p class="chapter-sub">遇到问题时直接回来翻。</p>
+          </div>
+        </header>
+
+        <h3>网络诊断命令</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>用途</th><th>Windows</th><th>Linux / macOS</th></tr></thead>
+            <tbody>
+              <tr><td>查本机 IP / MAC</td><td><code>ipconfig /all</code></td><td><code>ip addr</code> / <code>ifconfig</code></td></tr>
+              <tr><td>查路由表</td><td><code>route print</code> / <code>Get-NetRoute</code></td><td><code>ip route</code> / <code>netstat -rn</code></td></tr>
+              <tr><td>查 ARP 缓存</td><td><code>arp -a</code> / <code>Get-NetNeighbor</code></td><td><code>ip neigh</code> / <code>arp -a</code></td></tr>
+              <tr><td>查 DNS</td><td><code>nslookup</code> / <code>Resolve-DnsName</code></td><td><code>dig</code> / <code>host</code></td></tr>
+              <tr><td>清 DNS 缓存</td><td><code>ipconfig /flushdns</code></td><td><code>sudo systemd-resolve --flush-caches</code></td></tr>
+              <tr><td>连通性</td><td><code>ping</code></td><td><code>ping</code></td></tr>
+              <tr><td>路由追踪</td><td><code>tracert</code></td><td><code>traceroute</code></td></tr>
+              <tr><td>端口连通</td><td><code>Test-NetConnection -Port 443</code></td><td><code>nc -zv host 443</code></td></tr>
+              <tr><td>端口占用</td><td><code>netstat -ano | findstr :8080</code></td><td><code>ss -tlnp | grep 8080</code>、<code>lsof -i :8080</code></td></tr>
+              <tr><td>杀进程</td><td><code>taskkill /PID x /F</code></td><td><code>kill -9 x</code></td></tr>
+              <tr><td>HTTP 调试</td><td><code>curl -v</code></td><td><code>curl -v</code></td></tr>
+              <tr><td>抓包</td><td>Wireshark</td><td><code>tcpdump</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>代理配置速查</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>位置</th><th>配置方式</th><th>生效范围</th></tr></thead>
+            <tbody>
+              <tr><td>系统代理（WinINET）</td><td>设置 → 网络和 Internet → 代理</td><td>遵循系统设置的 GUI 程序</td></tr>
+              <tr><td>WinHTTP 代理</td><td><code>netsh winhttp set proxy 127.0.0.1:7890</code></td><td>Windows 服务、Windows Update</td></tr>
+              <tr><td>环境变量</td><td><code>HTTP_PROXY</code> / <code>HTTPS_PROXY</code> / <code>ALL_PROXY</code> / <code>NO_PROXY</code></td><td>读取环境变量的程序（curl、部分 git 等）</td></tr>
+              <tr><td>git</td><td><code>git config --global http.proxy ...</code></td><td>git 全部 HTTP(S) 操作</td></tr>
+              <tr><td>npm</td><td><code>npm config set proxy/https-proxy</code></td><td>npm</td></tr>
+              <tr><td>Gradle</td><td><code>gradle.properties</code> 中 <code>systemProp.*</code></td><td>Gradle 构建</td></tr>
+              <tr><td>Android Studio</td><td>Settings → HTTP Proxy</td><td>IDE 及内部下载</td></tr>
+              <tr><td>手机抓包</td><td>Wi-Fi → HTTP 代理 → <code>电脑IP:8888</code></td><td>该 Wi-Fi 下全部 App（配合证书解密）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>端口速记口诀</h3>
+        <div class="cards">
+          <article class="card"><span class="k">Web</span><p><strong>80 HTTP / 443 HTTPS</strong>，浏览器永远先看这两个。</p></article>
+          <article class="card"><span class="k">远程管理</span><p><strong>22 SSH、3389 远程桌面、445 共享</strong>，远程管理三件套。</p></article>
+          <article class="card"><span class="k">数据库</span><p><strong>3306 MySQL、5432 PG、6379 Redis、27017 Mongo</strong>，数据库四常客。</p></article>
+          <article class="card"><span class="k">开发</span><p><strong>8080 是“开发者的 80”</strong>，本地服务 90% 都在这一带。</p></article>
+          <article class="card"><span class="k">代理</span><p><strong>7890 / 1080 / 8888</strong>，代理工具的三个常驻端口。</p></article>
+          <article class="card"><span class="k">临时端口</span><p><strong>49152 以上多半是客户端临时端口</strong>，看到不用慌。</p></article>
+        </div>
+      </section>
+
+      <section class="chapter" id="c17">
+        <header class="chapter-head">
+          <div class="chapter-num">17</div>
+          <div>
+            <h2>术语表</h2>
+            <p class="chapter-sub">全书出现的缩写，一次讲清。按字母顺序排列。</p>
+          </div>
+        </header>
+
+        <div class="filter-bar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="termFilter" type="search" placeholder="筛选术语，例如 CIDR、NAT、SNI…" aria-label="筛选术语">
+          <span class="filter-count" id="termCount">56 条</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>缩写 / 术语</th><th>全称</th><th>一句话解释</th></tr></thead>
+            <tbody>
+              <tr class="term-row"><td><strong>ACK</strong></td><td>Acknowledgement</td><td>TCP 确认标志：告诉对方“这段数据我收到了”</td></tr>
+              <tr class="term-row"><td><strong>AP</strong></td><td>Access Point</td><td>无线接入点，提供 Wi-Fi 接入的二层设备</td></tr>
+              <tr class="term-row"><td><strong>ARP</strong></td><td>Address Resolution Protocol</td><td>地址解析协议：在局域网内把 IP 地址解析成 MAC 地址</td></tr>
+              <tr class="term-row"><td><strong>CA</strong></td><td>Certificate Authority</td><td>证书颁发机构，为网站签发 TLS 证书</td></tr>
+              <tr class="term-row"><td><strong>CDN</strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户近的节点</td></tr>
+              <tr class="term-row"><td><strong>CGNAT</strong></td><td>Carrier-Grade NAT</td><td>运营商级 NAT：运营商在自家网络里再做一层地址转换</td></tr>
+              <tr class="term-row"><td><strong>CIDR</strong></td><td>Classless Inter-Domain Routing</td><td>无类域间路由：用 <code>/n</code> 表示网络前缀长度的地址表示法（见 4.4）</td></tr>
+              <tr class="term-row"><td><strong>DHCP</strong></td><td>Dynamic Host Configuration Protocol</td><td>动态主机配置协议：自动给设备分配 IP、网关、DNS</td></tr>
+              <tr class="term-row"><td><strong>DNS</strong></td><td>Domain Name System</td><td>域名系统：域名 ↔ IP 的“电话簿”</td></tr>
+              <tr class="term-row"><td><strong>DoH / DoT</strong></td><td>DNS over HTTPS / DNS over TLS</td><td>把 DNS 查询加密传输，防止被窥探或篡改</td></tr>
+              <tr class="term-row"><td><strong>EADDRINUSE</strong></td><td>Address already in use</td><td>系统错误名：端口已被其他进程占用</td></tr>
+              <tr class="term-row"><td><strong>FIN</strong></td><td>Finish</td><td>TCP 结束连接标志位（四次挥手用）</td></tr>
+              <tr class="term-row"><td><strong>HPACK</strong></td><td>—</td><td>HTTP/2 的头部压缩算法</td></tr>
+              <tr class="term-row"><td><strong>HTTP</strong></td><td>HyperText Transfer Protocol</td><td>超文本传输协议，网页和接口的通信协议</td></tr>
+              <tr class="term-row"><td><strong>HTTPS</strong></td><td>HTTP over TLS</td><td>用 TLS 加密后的 HTTP，默认端口 443</td></tr>
+              <tr class="term-row"><td><strong>ICMP</strong></td><td>Internet Control Message Protocol</td><td>互联网控制消息协议，<code>ping</code> / <code>tracert</code> 用它探测网络</td></tr>
+              <tr class="term-row"><td><strong>IMAP</strong></td><td>Internet Message Access Protocol</td><td>收邮件协议（邮件保存在服务器上管理）</td></tr>
+              <tr class="term-row"><td><strong>IP</strong></td><td>Internet Protocol</td><td>网际协议，负责跨网络的寻址和转发</td></tr>
+              <tr class="term-row"><td><strong>ISP</strong></td><td>Internet Service Provider</td><td>互联网服务提供商（电信、联通、移动等）</td></tr>
+              <tr class="term-row"><td><strong>LAN / WAN</strong></td><td>Local / Wide Area Network</td><td>局域网 / 广域网</td></tr>
+              <tr class="term-row"><td><strong>MAC</strong></td><td>Media Access Control</td><td>网卡的硬件地址，二层转发使用</td></tr>
+              <tr class="term-row"><td><strong>MITM</strong></td><td>Man-in-the-Middle</td><td>中间人：夹在通信双方之间窃听或篡改（抓包工具就是“合法中间人”）</td></tr>
+              <tr class="term-row"><td><strong>NAT</strong></td><td>Network Address Translation</td><td>网络地址转换：内网私网 IP ↔ 公网 IP</td></tr>
+              <tr class="term-row"><td><strong>NIC</strong></td><td>Network Interface Card</td><td>网卡</td></tr>
+              <tr class="term-row"><td><strong>NTP</strong></td><td>Network Time Protocol</td><td>网络时间同步协议，UDP 123</td></tr>
+              <tr class="term-row"><td><strong>OUI</strong></td><td>Organizationally Unique Identifier</td><td>MAC 地址的前 24 位，标识网卡厂商</td></tr>
+              <tr class="term-row"><td><strong>P2P</strong></td><td>Peer-to-Peer</td><td>点对点直连，NAT 打洞后两端可直接通信</td></tr>
+              <tr class="term-row"><td><strong>POP3</strong></td><td>Post Office Protocol 3</td><td>老式收邮件协议（把邮件下载到本地）</td></tr>
+              <tr class="term-row"><td><strong>PPPoE</strong></td><td>PPP over Ethernet</td><td>宽带拨号协议（路由器里填宽带账号密码的那种）</td></tr>
+              <tr class="term-row"><td><strong>QUIC</strong></td><td>Quick UDP Internet Connections</td><td>基于 UDP 的传输协议，HTTP/3 的底座</td></tr>
+              <tr class="term-row"><td><strong>RDP</strong></td><td>Remote Desktop Protocol</td><td>Windows 远程桌面协议，TCP 3389</td></tr>
+              <tr class="term-row"><td><strong>RST</strong></td><td>Reset</td><td>TCP 重置标志：直接掐断连接</td></tr>
+              <tr class="term-row"><td><strong>SMB</strong></td><td>Server Message Block</td><td>Windows 文件 / 打印机共享协议，TCP 445</td></tr>
+              <tr class="term-row"><td><strong>SMTP</strong></td><td>Simple Mail Transfer Protocol</td><td>发邮件协议</td></tr>
+              <tr class="term-row"><td><strong>SNI</strong></td><td>Server Name Indication</td><td>TLS 握手时客户端携带的域名，用于服务器选择对应证书</td></tr>
+              <tr class="term-row"><td><strong>SOCKS</strong></td><td>Socket Secure</td><td>一种更底层的代理协议，SOCKS5 支持 TCP 和 UDP</td></tr>
+              <tr class="term-row"><td><strong>SSH</strong></td><td>Secure Shell</td><td>加密远程登录协议，TCP 22</td></tr>
+              <tr class="term-row"><td><strong>SYN</strong></td><td>Synchronize</td><td>TCP 建立连接标志位（三次握手用）</td></tr>
+              <tr class="term-row"><td><strong>TCP</strong></td><td>Transmission Control Protocol</td><td>传输控制协议：面向连接、可靠、有序</td></tr>
+              <tr class="term-row"><td><strong>TLS</strong></td><td>Transport Layer Security</td><td>传输层安全协议，HTTPS 的加密基础</td></tr>
+              <tr class="term-row"><td><strong>TTL</strong></td><td>Time To Live</td><td>生存时间：每经过一台路由器减 1，减到 0 就丢弃</td></tr>
+              <tr class="term-row"><td><strong>TUN</strong></td><td>—</td><td>虚拟网卡模式：在网卡层接管全部流量（Clash 的 TUN 模式）</td></tr>
+              <tr class="term-row"><td><strong>UDP</strong></td><td>User Datagram Protocol</td><td>用户数据报协议：无连接、不保证可靠、速度快</td></tr>
+              <tr class="term-row"><td><strong>UPnP</strong></td><td>Universal Plug and Play</td><td>通用即插即用：程序可自动向路由器申请端口映射</td></tr>
+              <tr class="term-row"><td><strong>VLAN</strong></td><td>Virtual LAN</td><td>虚拟局域网：在一台交换机上划分出多个隔离的二层网络</td></tr>
+              <tr class="term-row"><td><strong>VPN</strong></td><td>Virtual Private Network</td><td>虚拟专用网：在网卡层把流量送进加密隧道</td></tr>
+              <tr class="term-row"><td><strong>WebSocket</strong></td><td>—</td><td>基于 HTTP Upgrade 的全双工通信协议（<code>ws://</code> / <code>wss://</code>）</td></tr>
+              <tr class="term-row"><td><strong>WinINET / WinHTTP</strong></td><td>—</td><td>Windows 的两套网络栈代理体系：前者给 GUI 程序用，后者给系统服务用</td></tr>
+              <tr class="term-row"><td><strong>0-RTT</strong></td><td>Zero Round Trip Time</td><td>TLS 1.3 / QUIC 的优化：复用会话时无需额外往返即可发送数据</td></tr>
+              <tr class="term-row"><td><strong>keep-alive</strong></td><td>—</td><td>连接保活：复用连接或定期发心跳，避免被中间设备回收</td></tr>
+              <tr class="term-row"><td><strong>四元组</strong></td><td>—</td><td>（源 IP，源端口，目标 IP，目标端口），唯一标识一条 TCP 连接</td></tr>
+              <tr class="term-row"><td><strong>广播域</strong></td><td>Broadcast Domain</td><td>广播帧能到达的范围；同一交换机 / 同一 VLAN 通常是一个广播域</td></tr>
+              <tr class="term-row"><td><strong>队头阻塞</strong></td><td>Head-of-Line Blocking</td><td>前一个请求 / 数据包没处理完，导致后面的被卡住</td></tr>
+              <tr class="term-row"><td><strong>回环地址</strong></td><td>Loopback</td><td><code>127.0.0.1</code> / <code>::1</code>，永远指向本机</td></tr>
+              <tr class="term-row"><td><strong>子网掩码</strong></td><td>Subnet Mask</td><td>用连续的 1/0 划出 IP 地址里的网络号和主机号</td></tr>
+              <tr class="term-row"><td><strong>默认网关</strong></td><td>Default Gateway</td><td>目标不在本网段时，数据包交给的那台路由器</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="empty-note" id="termEmpty">没有匹配的术语。</div>
+      </section>
+
+      <div class="rule-dot"><span>终</span></div>
+
+      <footer class="footer">
+        <p><strong>文档定位：</strong>入门级全景导览，不是 RFC 手册。任何一章（TLS 握手、NAT 打洞、HTTP/2 多路复用、Android 网络安全配置）都可以再展开成专文。</p>
+        <p>HTML 为当前主阅读版；Markdown 保留了早期章节结构，新增内容以本页为准。</p>
+      </footer>
+
+    </div>
+  </main>
+</div>
+
+<button class="menu-btn" id="menuBtn" type="button" aria-label="打开目录">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+</button>
+<button class="top-btn" id="topBtn" type="button" aria-label="回到顶部">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script>
+(function () {
+  var root = document.documentElement;
+
+  /* ---------- theme ---------- */
+  var themeBtn = document.getElementById('themeToggle');
+  var themeLabel = document.getElementById('themeLabel');
+  function syncThemeLabel() {
+    themeLabel.textContent = root.dataset.theme === 'dark' ? '浅色' : '深色';
+  }
+  syncThemeLabel();
+  themeBtn.addEventListener('click', function () {
+    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('netdoc-theme', next); } catch (e) {}
+    syncThemeLabel();
+  });
+
+  /* ---------- print ---------- */
+  document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+
+  /* ---------- mobile nav ---------- */
+  var menuBtn = document.getElementById('menuBtn');
+  var scrim = document.getElementById('scrim');
+  function closeNav() { document.body.classList.remove('nav-open'); }
+  menuBtn.addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+  scrim.addEventListener('click', closeNav);
+  document.getElementById('toc').addEventListener('click', function (e) {
+    if (e.target.closest('a')) closeNav();
+  });
+
+  /* ---------- progress + scrollspy + top button ---------- */
+  var progress = document.getElementById('progress');
+  var topBtn = document.getElementById('topBtn');
+  var tocLinks = [].slice.call(document.querySelectorAll('#toc a'));
+  var chapters = [].slice.call(document.querySelectorAll('section.chapter'));
+
+  function onScroll() {
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    progress.style.width = (max > 0 ? (doc.scrollTop / max) * 100 : 0) + '%';
+    topBtn.classList.toggle('show', doc.scrollTop > 600);
+
+    var current = chapters[0];
+    var probe = doc.scrollTop + 140;
+    for (var i = 0; i < chapters.length; i++) {
+      if (chapters[i].offsetTop <= probe) current = chapters[i];
+    }
+    if (current) {
+      tocLinks.forEach(function (a) {
+        var active = a.getAttribute('href') === '#' + current.id;
+        a.classList.toggle('active', active);
+        if (active) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    }
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(function () { onScroll(); ticking = false; });
+    }
+  }, { passive: true });
+  onScroll();
+  topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  /* ---------- copy code ---------- */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.copy');
+    if (!btn) return;
+    var box = btn.closest('.code');
+    var code = box && box.querySelector('pre code');
+    if (!code) return;
+    var text = code.innerText;
+    var done = function () {
+      var old = btn.textContent;
+      btn.textContent = '已复制';
+      setTimeout(function () { btn.textContent = old; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (err) {}
+      document.body.removeChild(ta);
+    }
+  });
+
+  /* ---------- port filter ---------- */
+  var portFilter = document.getElementById('portFilter');
+  if (portFilter) {
+    var portBlocks = [].slice.call(document.querySelectorAll('.port-block'));
+    var portEmpty = document.getElementById('portEmpty');
+    portFilter.addEventListener('input', function () {
+      var q = portFilter.value.trim().toLowerCase();
+      var any = false;
+      portBlocks.forEach(function (block) {
+        var visible = 0;
+        [].slice.call(block.querySelectorAll('tbody tr')).forEach(function (tr) {
+          var hit = !q || tr.textContent.toLowerCase().indexOf(q) !== -1;
+          tr.style.display = hit ? '' : 'none';
+          if (hit) visible++;
+        });
+        var show = visible > 0;
+        block.classList.toggle('hide', !show);
+        if (show) any = true;
+      });
+      portEmpty.classList.toggle('show', !any);
+    });
+  }
+
+  /* ---------- glossary filter ---------- */
+  var termFilter = document.getElementById('termFilter');
+  if (termFilter) {
+    var termRows = [].slice.call(document.querySelectorAll('.term-row'));
+    var termCount = document.getElementById('termCount');
+    var termEmpty = document.getElementById('termEmpty');
+    var updateCount = function () {
+      var n = termRows.filter(function (r) { return !r.classList.contains('hide'); }).length;
+      if (termCount) termCount.textContent = n + ' 条';
+      if (termEmpty) termEmpty.classList.toggle('show', n === 0);
+    };
+    termFilter.addEventListener('input', function () {
+      var q = termFilter.value.trim().toLowerCase();
+      termRows.forEach(function (row) {
+        row.classList.toggle('hide', q && row.textContent.toLowerCase().indexOf(q) === -1);
+      });
+      updateCount();
+    });
+    updateCount();
+  }
+})();
+</script>
+</body>
+</html>
