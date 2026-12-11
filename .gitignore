@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# 本地文档阅读器与生成的临时文件
+/tools/
+*.tmp
