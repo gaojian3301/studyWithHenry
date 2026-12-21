@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.test.app.democode.architecture.ArchActivity
 import com.test.app.democode.binder.AidlActivity
 import com.test.app.democode.handler.HandlerActivity
+import com.test.app.democode.launcher.LauncherActivity
 import com.test.app.democode.ndk.NdkActivity
 import com.test.app.democode.pms.PmsActivity
 
@@ -75,6 +76,9 @@ private fun ActivityListScreen() {
         }
         ActivityListItem(title = "NDK / JNI：静态注册、动态注册、线程与回调") {
             context.startActivity(Intent(context, NdkActivity::class.java))
+        }
+        ActivityListItem(title = "Launcher3 核心功能实现：Workspace / Hotseat / AllApps / Folder / 数据加载") {
+            context.startActivity(Intent(context, LauncherActivity::class.java))
         }
     }
 }

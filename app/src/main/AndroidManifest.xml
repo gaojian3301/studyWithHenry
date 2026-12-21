@@ -65,6 +65,17 @@
             android:exported="false"
             android:label="NDK / JNI Demo"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".launcher.LauncherActivity"
+            android:exported="false"
+            android:label="Launcher3 核心功能演示"
+            android:theme="@style/Theme.DemoCode.Launcher"
+            android:windowSoftInputMode="adjustResize" />
+
+        <provider
+            android:name=".launcher.data.LauncherProvider"
+            android:authorities="${applicationId}.launcher.settings"
+            android:exported="false" />
     </application>
 
 </manifest>
