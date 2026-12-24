@@ -1,0 +1,11 @@
+Crash Course Computer Science：40 集中文纯文本
+
+来源：Crash Course 字幕组的公开中英分集文本（TXT 导出，非原始 ASS）。
+原始项目：https://github.com/1c7/crash-course-computer-science-chinese
+字幕版本说明：https://github.com/1c7/crash-course-computer-science-chinese/blob/master/content/README-about-subtitle.md
+视频：https://www.bilibili.com/video/av21376839/
+
+本包仅分离原稿里的中文段落，清理行内排版标记和相邻重复文本，未重译，未补写原稿缺失的中文。
+若干集保留了翻译原稿中的专名、术语与公式；这是译文本身的格式化混排。
+纯 TXT 不含时间戳，也不是可直接播放的字幕格式。
+社区字幕不等于官方字幕。原仓库未列出单独的再分发许可（截至本次访问）。使用请保留来源，未获授权不用于商业转载。

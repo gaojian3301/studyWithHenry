@@ -1,0 +1,44 @@
+Crash Course Computer Science: 40 English edition files
+English text extraction. Public TXT does not carry original timestamps.
+TXT files are the English paragraphs; companion estimated-times SRTs contain placeholder times.
+Episode	TXT file	English blocks	SRT note
+1	01 - Early Computing.txt	205	21200 bytes; placeholder times
+2	02 - Electronic Computing.txt	172	17799 bytes; placeholder times
+3	03 - Boolean Logic and Logic Gates.txt	166	16900 bytes; placeholder times
+4	04 - Representing Numbers and Letters with Binary.txt	183	17964 bytes; placeholder times
+5	05 - How Computers Calculate - the ALU.txt	191	18516 bytes; placeholder times
+6	06 - Registers and RAM.txt	204	20139 bytes; placeholder times
+7	07 - The Central Processing Unit (CPU).txt	195	19281 bytes; placeholder times
+8	08 - Instructions and Programs.txt	178	17561 bytes; placeholder times
+9	09 - Advanced CPU Designs.txt	203	21837 bytes; placeholder times
+10	10 - Early Programming.txt	158	15950 bytes; placeholder times
+11	11 - The First Programming Languages.txt	220	20771 bytes; placeholder times
+12	12 - Programming Basics - Statements and Functions.txt	212	21441 bytes; placeholder times
+13	13 - Intro to Algorithms.txt	226	21186 bytes; placeholder times
+14	14 - Data Structures.txt	182	18333 bytes; placeholder times
+15	15 - Alan Turing.txt	260	24707 bytes; placeholder times
+16	16 - Software Engineering.txt	226	20638 bytes; placeholder times
+17	17 - Integrated Circuits and Moore's Law.txt	212	22435 bytes; placeholder times
+18	18 - Operating Systems.txt	247	23598 bytes; placeholder times
+19	19 - Memory and Storage.txt	242	22365 bytes; placeholder times
+20	20 - Files and File Systems.txt	203	20533 bytes; placeholder times
+21	21 - Compression.txt	198	20014 bytes; placeholder times
+22	22 - Keyboards and Command Line Interfaces.txt	203	20205 bytes; placeholder times
+23	23 - Screens and 2D Graphics.txt	197	19819 bytes; placeholder times
+24	24 - The Cold War and Consumerism.txt	210	20044 bytes; placeholder times
+25	25 - The Personal Computer Revolution.txt	184	17773 bytes; placeholder times
+26	26 - Graphical User Interfaces.txt	255	23669 bytes; placeholder times
+27	27 - 3D Graphics.txt	208	21538 bytes; placeholder times
+28	28 - Computer Networks.txt	228	22632 bytes; placeholder times
+29	29 - The Internet.txt	203	20589 bytes; placeholder times
+30	30 - The World Wide Web.txt	212	21041 bytes; placeholder times
+31	31 - Cybersecurity.txt	231	23055 bytes; placeholder times
+32	32 - Hackers and Cyber Attacks.txt	208	21297 bytes; placeholder times
+33	33 - Cryptography.txt	189	20929 bytes; placeholder times
+34	34 - Machine Learning and Artificial Intelligence.txt	238	22146 bytes; placeholder times
+35	35 - Computer Vision.txt	211	20025 bytes; placeholder times
+36	36 - Natural Language Processing.txt	229	21504 bytes; placeholder times
+37	37 - Robots.txt	251	23395 bytes; placeholder times
+38	38 - Psychology of Computing.txt	233	23290 bytes; placeholder times
+39	39 - Educational Technology.txt	230	22536 bytes; placeholder times
+40	40 - The Singularity, Skynet, and the Future of Computing.txt	234	22516 bytes; placeholder times

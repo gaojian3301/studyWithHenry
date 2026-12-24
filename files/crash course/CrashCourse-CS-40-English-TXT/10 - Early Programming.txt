@@ -1,0 +1,316 @@
+Hi, I'm Carrie Anne and welcome to Crash Course Computer Science.
+
+Over the last few episodes,
+
+We've talked a lot about the mechanics of how computers work.
+
+How they use complex circuits to save and retrieve values from memory,
+
+and perform operations on those values
+
+like adding two numbers together.
+
+We've even briefly talked about sequences of operations,
+
+which is a computer program
+
+What we haven't talked about is how a program gets into a computer?
+
+You might remember in episode 7 and 8 ,
+
+we step through some simple example programs for the CPU that we had created
+
+For simplicity, we just waved our hands and said that the program was already magically in memory
+
+But in reality, programs have to be loaded into a computer's memory.
+
+It's not magic. It's computer science
+
+The need to program machines existed way before the development of computers.
+
+The most famous example of this was in textile manufacturing
+
+If you just wanted to weave a big red tablecloth
+
+You could simply feed red thread into a loom and let it run
+
+What about if you wanted the cloth to have a pattern like stripes or plaid?
+
+Workers would have to periodically reconfigure the loom as dictated by the pattern,
+
+but this was labor intensive which made patterned fabrics expensive.
+
+The presence or absence of a hole in the card determined if a specific thread was held high or low in the loom
+
+Such as the cross thread, called the weft, passed above or below the thread
+
+To vary the pattern across rows these punch cards were arranged in long chains
+
+Forming a sequence of commands for the loom.
+
+Sound familiar?
+
+Many consider Jacquard loom to be one of the earliest forms of programming.
+
+Punched cards, turned out to be a cheap, reliable, fairly human-readable way to store data.
+
+Nearly a century later,
+
+punch cards were used to help tabulate the 1890 US census
+
+which we talked about in episode 1
+
+Each card held an individual person's data.
+
+things like race
+
+marital status
+
+number of children
+
+country of birth and so on
+
+for each demographic question
+
+a census worker would punch out a hole of the appropriate position
+
+when a card was fed into the tabulating machine
+
+a hole would cause the running total for that specific answer to be increased by one
+
+in this way you could afeed the entire counties worth of people
+
+and at the end you'd have running totals for all of the questions that you ask
+
+It is important to note here that early tabulating machines were not truly computers
+
+as they can only do one thing-tabulate
+
+their operation was fixed and not programmable
+
+punched cards stored data, but not a program
+
+over the next 60 years, these business machines grew in capability
+
+Adding features to subtract multiply divide
+
+and even make simple decisions about when to perform certain operations.
+
+To trigger these functions appropriately
+
+so that different calculations could be performed, a programmer accessed a control panel
+
+this panel was full of little sockets into which a programmer would plug cables
+
+to pass values and signals between different parts of the machine
+
+for this reason they were also called plug boards
+
+Unfortunately this meant having to rewire the machine each time a different program needed to be run
+
+And so by the 1920s these plug boards were made swappable
+
+This not only made programming a lot more comfortable
+
+but also allowed for different programs be plugged into a machine
+
+For example one board might be wired to calculate sales tax
+
+While another helps with payroll
+
+But plug boards were fiendishly complicated to program
+
+This tangle of wires is a program for calculating a profit loss summary using an IBM 402 accounting machine
+
+which were popular in the 1940s
+
+And this style of plug board programming wasn't unique through electromechanical computers
+
+The world's first general-purpose electronic computer, the ENIAC, completed in 1946
+
+used a ton of them
+
+Even after a program had been completely figured out on paper
+
+Physically wiring up the ENIAC and getting the program to run could take upwards of three weeks
+
+Given the enormous cost of these early computers, weeks of downtime simply to switch programs was unacceptable
+
+and the new faster more flexible way to program machines was badly needed
+
+Fortunately by the late 1940s and into the 50s
+
+electronic memory was becoming feasible
+
+As costs fell, memory size grew, instead of storing a program as a physical plug board of wires
+
+it became possible to store a program entirely in a computer's memory
+
+where it could be easily changed by programmers and quickly accessed by the CPU
+
+these machines were called Stored-program Computers
+
+With enough computer memory you could store not only the program you wanted to run
+
+but also any data your program would need
+
+including new values it created along the way
+
+Unifying the program and data into a single shared memory is called the Von Neumann Architecture
+
+named after John Von Neumann
+
+a prominent mathematician and physicist who worked on the Manhattan project and several early electronic computers
+
+and once said I am thinking about something much more important than Bombs
+
+I'm thinking about computers
+
+The hallmarks of a Von Neumann computer are a processing unit containing an arithmetic logic unit
+
+data registers and instruction register and instruction address register
+
+And finally a memory to store both data and instructions
+
+Hopefully this sounds familiar
+
+Because we actually built a Von Neumann computer in episode 7
+
+The very first Von Neumann Architecture Stored-program computer
+
+was constructed in 1948 by the University of Manchester, nicknamed Baby.
+
+and even the computer you are watching this video right now
+
+uses the same architecture
+
+Now electronic computer memory is great and all
+
+but you still have to load the program and data into the computer before it can run
+
+and for this reason punch cards were used
+
+Let's get to the Thought bubbles
+
+Well into the 1980s almost all computers have a punch card reader
+
+which could suck in a single punch card at a time
+
+and write the contents of the card into the computer's memory
+
+If you load it in a stack of punch cards,
+
+the reader would load them all into memory sequentially as a big block
+
+once the program and data were in memory, the computer would be told to execute it
+
+Of course even simple computer programs might have hundreds of instructions
+
+which meant that programs were stored as stacks of punch cards
+
+So if you ever have the misfortune of accidentally dropping your program on the floor
+
+it could take you hours days or even weeks to put the code back in the right order
+
+A common trick was to draw a diagonal line on the side of the card stack called striping,
+
+so you'd have at least some clue how to get it back into the right order
+
+The largest program ever punched into punch cards was the US Air Force's SAGE air defense system, completed in 1955.
+
+and its peak, the project is said to have employed 20% of the world's programmers
+
+Its main control program was stored on a whopping 62,500 punch cards
+
+which is equivalent to roughly 5 megabytes of data
+
+Pretty underwhelming by today's standards
+
+And punch cards weren't only useful for getting data into computers
+
+but also getting data out of them
+
+At the end of a program results could be written out of computer memory and onto punch cards by, well, punching cards
+
+then this data could be analyzed by humans or loaded into a second program for additional computation
+
+Thanks, thought-bubble
+
+A close cousin to punch cards was punched paper tape
+
+Which is basically the same idea, but continuous instead of being on individual cards
+
+And of course we haven't talked about Hard Drives, CD-ROMs, DVDs, USB-Thumb drives and other similar goodies
+
+We'll get to those more advanced types of data storage in a future episode
+
+Finally in addition to plug boards and punch paper
+
+there was another common way to program and control computers in pre-1980
+
+Panel programming
+
+Rather than having to physically plug in cables to activate certain functions
+
+this could also be done with huge panels full of switches and buttons
+
+And there were indicator lights to display the status of various functions and values in memory
+
+Computers of the 50s and 60s often featured huge control consoles that look like this
+
+Although it was rare to input a whole program using just switches,it was possible
+
+And early home computers made for the hobbyist market use switches extensively
+
+because most home users couldn't afford expensive peripherals like punch card readers
+
+The first commercially successful home computer was the Altair 8800
+
+which sold in two versions: Pre-assembled and the Kit
+
+the Kit which was popular with amateur computing enthusiasts,
+
+sold for the then unprecedented low price are around $400 in 1975
+
+Or about $2,000 in 2017
+
+To program the 8800, you'd literally toggle the switches on the front panel
+
+to enter the binary op-codes for the instruction you wanted
+
+Then you press the deposit button to write that value into memory
+
+Then in the next location in memory you toggle the switches again
+
+for your next instruction deposit it and so on
+
+When you finally entered your whole program into memory
+
+you would toggle the switches moves back to memory address 0
+
+press the run button and watch the little lights blink
+
+That was home computing in 1975, Wow.
+
+Whether it was plug board, switches or punched paper
+
+Programming these early computers was the realm of experts
+
+either professionals who did this for living or technology enthusiasts
+
+you needed intimate knowledge of the underlying hardware,
+
+so things like processor op-codes and register wits, to write programs
+
+This meant programming was hard and tedious and even professional engineers
+
+and scientists struggled to take full advantage of what computing could offer
+
+What was needed was a simpler way to tell computers what to do,
+
+a simpler way to write programs
+
+And that brings us to programming languages, which we'll talk about next episode
+
+See you next week
+
