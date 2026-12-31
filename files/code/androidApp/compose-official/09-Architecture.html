@@ -1,0 +1,153 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compose UI 架构（Compose UI Architecture）</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --surface:#ffffff; --border:#e3e6ec; --ink:#1f2430; --ink2:#4a5160; --ink3:#7a8494;
+    --accent:#2f6fed; --accent-soft:#eaf0fe; --code-bg:#f2f4f8; --callout:#f3f6ff; --callout-bar:#2f6fed;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .layout{display:flex;gap:28px;max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+  main{flex:1;min-width:0}
+  aside{width:220px;flex:none;position:sticky;top:24px;align-self:flex-start;max-height:calc(100vh - 48px);overflow:auto}
+  @media (max-width:900px){.layout{flex-direction:column} aside{position:static;width:auto;max-height:none}}
+  header.hero{padding:26px 30px 22px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:22px}
+  header.hero h1{margin:0 0 10px;font-size:26px;line-height:1.35;border:none;padding:0}
+  .meta{color:var(--ink3);font-size:13px}
+  article{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 34px 34px}
+  h2{font-size:20px;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:17px;margin:24px 0 10px}
+  p{margin:12px 0}
+  ul{margin:10px 0 14px;padding-left:22px}
+  li{margin:6px 0}
+  code{font-family:Consolas,"Cascadia Mono","JetBrains Mono",monospace;font-size:13.5px;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+  pre{margin:0;background:#1f2430;color:#e8edf5;padding:16px 18px;border-radius:8px;overflow:auto;line-height:1.6}
+  pre code{background:none;color:inherit;padding:0;font-size:13px}
+  figure.code{margin:14px 0 16px}
+  .src-link{font-size:13px;color:var(--ink3);margin:4px 0 18px}
+  blockquote.callout{margin:16px 0;padding:10px 16px;background:var(--callout);border-left:4px solid var(--callout-bar);border-radius:0 8px 8px 0}
+  blockquote.callout p{margin:6px 0}
+  blockquote.callout ul{margin:6px 0 6px}
+  figure.shot{margin:18px 0 22px;text-align:center}
+  figure.shot img{max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+  figure.shot figcaption{margin-top:8px;font-size:13px;color:var(--ink3)}
+  hr.rule{border:0;border-top:1px solid var(--border);margin:26px 0}
+  aside nav{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  aside .toc-title{font-weight:600;font-size:13px;color:var(--ink2);margin-bottom:8px}
+  aside a{display:block;padding:5px 0;font-size:13.5px;color:var(--ink2)}
+  aside a:hover{color:var(--accent)}
+  .table-wrap{overflow-x:auto;margin:16px 0}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--code-bg);font-weight:600}
+  @media print{aside{display:none} body{background:#fff} article,header.hero{border:none}}
+</style></head><body>
+<div class="layout"><main>
+    <header class="hero"><h1>Compose UI 架构（Compose UI Architecture）</h1><div class="meta">依据 Android Developers 英文原文重写（不参考官方中文翻译）· 术语保留英文原词 · <a href="https://developer.android.google.cn/develop/ui/compose/architecture?hl=en" target="_blank" rel="noreferrer">查看英文原文</a></div></header>
+    <article>
+<p>在 Compose 中，UI 是<strong>不可变的</strong>——画出来之后就没法再去改它。你能控制的是 UI 的<strong>状态</strong>。每当 UI 状态变化，Compose 就会<a href="https://developer.android.google.cn/develop/ui/compose/mental-model#recomposition" target="_blank" rel="noreferrer">重建 UI 树中发生变化的那部分</a>。composable 可以<strong>接收状态、暴露事件</strong>——例如 TextField 接收一个 value，并暴露 onValueChange 回调，请求回调处理器去修改这个值。</p>
+<figure class="code"><pre><code class="lang-kotlin">var name by remember { mutableStateOf("") }
+OutlinedTextField(
+    value = name,
+    onValueChange = { name = it },
+    label = { Text("Name") }
+)</code></pre></figure>
+<p>因为 composable 接收状态、暴露事件，所以<strong>单向数据流（UDF）</strong>模式非常贴合 Jetpack Compose。本文聚焦于：如何在 Compose 中实现单向数据流；如何实现事件和状态持有者；以及如何在 Compose 中使用 ViewModel。</p>
+<blockquote class="callout"><p><strong>注意</strong>：你应用的其它层——数据层、业务层——不受采用 Jetpack Compose 的影响。想了解整个应用各层的架构，请看应用架构指南。</p></blockquote>
+<h2 id="h-一-单向数据流-Unidirectional-data-flow">一、单向数据流（Unidirectional data flow）</h2>
+<p><strong>单向数据流</strong>（UDF）是一种设计模式：<strong>状态向下流，事件向上流</strong>。遵循单向数据流，就能把"在 UI 中显示状态"的 composable，和"存储、修改状态"的部分解耦。</p>
+<p>使用单向数据流的应用，UI 更新循环是这样的：</p>
+<ul><li><strong>事件</strong>：UI 的某部分生成事件并向上传递，比如按钮点击传给 ViewModel 处理；或者事件来自应用其它层，比如表示用户会话已过期；</li><li><strong>更新状态</strong>：事件处理器可能修改状态；</li><li><strong>显示状态</strong>：状态持有者把状态向下传递，UI 把它显示出来。</li></ul>
+<figure class="shot"><img src="data:image/png;base64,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" alt="图 1：单向数据流"><figcaption>图 1：单向数据流</figcaption></figure>
+<blockquote class="callout"><p>图 1：单向数据流：事件从 UI 向上流到状态持有者，状态从状态持有者向下流到 UI。</p></blockquote>
+<p>在 Jetpack Compose 里遵循这个模式，有几个好处：</p>
+<ul><li><strong>可测试性</strong>：把状态和显示它的 UI 解耦，两者都更容易单独测试；</li><li><strong>状态封装</strong>：状态只能在一处更新、composable 的状态只有一个真相来源，不容易因为状态不一致而写出 bug；</li><li><strong>UI 一致性</strong>：借助 StateFlow、LiveData 这类可观察的状态持有者，所有状态更新都会立刻反映到 UI。</li></ul>
+<h3>在 Jetpack Compose 中实现单向数据流</h3>
+<p>composable 基于状态和事件工作。比如 TextField 只有在 value 参数更新时才更新，并且暴露 onValueChange 回调——一个请求把值改成新值的事件。Compose 用 State 对象作为值的持有者，状态值的变化会触发重组。你可以把状态放在 <code>remember { mutableStateOf(value) }</code> 或 <code>rememberSaveable { mutableStateOf(value) }</code> 里，取决于你需要这个值被记住多久。</p>
+<p>TextField 的 value 类型是 String，所以它可以从任何地方来——写死的值、ViewModel、或者父 composable 传进来。你不一定要把它放在 State 对象里，但 onValueChange 被调用时你需要更新这个值。</p>
+<blockquote class="callout"><p><strong>要点</strong>：</p><ul><li><code>mutableStateOf(value)</code> 创建一个 MutableState，它是 Compose 里的可观察类型。对 value 的任何修改都会安排重组所有读该值的 composable 函数。</li><li><code>remember</code> 把对象存在组合里，当调用 remember 的 composable 从组合中移除时把它忘掉。</li><li><code>rememberSaveable</code> 通过把状态存进 Bundle，让状态跨配置变更保留。</li></ul></blockquote>
+<h3>定义 composable 的参数</h3>
+<p>定义 composable 的状态参数时，想清楚两个问题：</p>
+<ul><li>这个 composable 有多可复用、多灵活？</li><li>这些状态参数如何影响这个 composable 的性能？</li></ul>
+<p>为了促进解耦和复用，每个 composable 应该持有<strong>尽可能少</strong>的信息。比如，做一个显示新闻文章标题栏的 composable，最好只传需要显示的信息，而不是整篇新闻：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun Header(title: String, subtitle: String) {
+    // Recomposes when title or subtitle have changed.
+}
+
+@Composable
+fun Header(news: News) {
+    // Recomposes when a new instance of News is passed in.
+}</code></pre></figure>
+<p>有时候，用单独的参数也能提升性能：如果 News 里除了 title 和 subtitle 还有更多信息，那么每次往 <code>Header(news)</code> 传一个新的 News 实例时，即使 title 和 subtitle 没变，composable 也会重组。</p>
+<p>要仔细权衡传多少参数。参数太多会让函数用起来不顺手，这种情况把参数分组到一个类里更好。</p>
+<h2 id="h-二-Compose-中的事件-Events">二、Compose 中的事件（Events）</h2>
+<p>你应用的<strong>每一个输入</strong>都应该表示为<strong>事件</strong>：点击、文本变化，甚至定时器或其它更新。这些事件改变 UI 状态，ViewModel 应该处理它们并更新 UI 状态。</p>
+<p><strong>UI 层永远不应该在事件处理器之外修改状态</strong>，因为这会引入不一致和 bug。</p>
+<p>优先为状态和事件处理器传递<strong>不可变的值</strong>和 <strong>lambda</strong>。这样有几个好处：</p>
+<ul><li>提升可复用性；</li><li>确保你的 UI 不会直接修改状态的值；</li><li>避免并发问题，因为你保证了状态不会从另一个线程被修改；</li><li>往往还能降低代码复杂度。</li></ul>
+<p>举个例子：一个接收 String 和 lambda 参数的 composable，可以在很多场景下调用，可复用性很强。假设你应用的顶栏总是显示文字、并且有返回按钮，你可以定义一个更通用的 MyAppTopAppBar composable，接收文字和返回按钮处理器作为参数：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun MyAppTopAppBar(topAppBarText: String, onBackPressed: () -&gt; Unit) {
+    TopAppBar(
+        title = {
+            Text(
+                text = topAppBarText,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .wrapContentSize(Alignment.Center)
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBackPressed) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = localizedString
+                )
+            }
+        },
+        // ...
+    )
+}</code></pre></figure>
+<h3>ViewModel、状态与事件：一个例子</h3>
+<p>用 ViewModel 和 mutableStateOf，你也能在应用里引入单向数据流，只要满足以下之一：</p>
+<ul><li>你的 UI 状态通过可观察的状态持有者暴露，比如 StateFlow 或 LiveData；</li><li>ViewModel 处理来自 UI 或应用其它层的事件，并根据事件更新状态持有者。</li></ul>
+<p>举个例子：实现一个登录界面时，点击"登录"按钮应该让应用显示一个进度圈并发起网络请求。登录成功则导航到另一个屏幕；出错则显示 Snackbar。状态和事件可以这样建模：</p>
+<p>这个屏幕有四个状态：</p>
+<ul><li><strong>Signed out（未登录）</strong>：用户还没登录；</li><li><strong>In progress（进行中）</strong>：应用正在发起网络请求尝试登录；</li><li><strong>Error（出错）</strong>：登录过程中发生了错误；</li><li><strong>Signed in（已登录）</strong>：用户已登录。</li></ul>
+<p>这些状态可以用一个 sealed class 来建模。ViewModel 把状态作为 State 暴露出来，设置初始状态，并在需要时更新状态。ViewModel 还通过暴露一个 <code>onSignIn()</code> 方法来处理登录事件。</p>
+<figure class="code"><pre><code class="lang-kotlin">class MyViewModel : ViewModel() {
+    private val _uiState = mutableStateOf&lt;UiState&gt;(UiState.SignedOut)
+    val uiState: State&lt;UiState&gt;
+        get() = _uiState
+
+    // ...
+}</code></pre></figure>
+<p>除了 mutableStateOf API，Compose 还为 <strong>LiveData、Flow、Observable</strong> 提供了<a href="https://developer.android.google.cn/develop/ui/compose/interop#streams" target="_blank" rel="noreferrer">扩展</a>，用来注册监听并把值表示为状态：</p>
+<figure class="code"><pre><code class="lang-kotlin">class MyViewModel : ViewModel() {
+    private val _uiState = MutableLiveData&lt;UiState&gt;(UiState.SignedOut)
+    val uiState: LiveData&lt;UiState&gt;
+        get() = _uiState
+
+    // ...
+}
+
+@Composable
+fun MyComposable(viewModel: MyViewModel) {
+    val uiState = viewModel.uiState.observeAsState()
+    // ...
+}</code></pre></figure>
+<h2 id="h-延伸阅读">延伸阅读</h2>
+<ul><li><a href="https://developer.android.google.cn/develop/ui/compose/state-hoisting" target="_blank" rel="noreferrer">Where to hoist state</a></li><li><a href="https://developer.android.google.cn/develop/ui/compose/state" target="_blank" rel="noreferrer">State and Jetpack Compose</a></li><li><a href="https://developer.android.google.cn/develop/ui/compose/side-effects" target="_blank" rel="noreferrer">Side-effects in Compose</a></li></ul>
+    </article>
+    </main><aside><nav><div class="toc-title">本篇大纲</div>
+      <a href="#h-一-单向数据流-Unidirectional-data-flow">一、单向数据流（Unidirectional data flow）</a>
+      <a href="#h-二-Compose-中的事件-Events">二、Compose 中的事件（Events）</a>
+      <a href="#h-延伸阅读">延伸阅读</a>
+</nav></aside></div></body></html>

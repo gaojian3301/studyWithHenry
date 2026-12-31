@@ -5,6 +5,9 @@ import android.os.Message
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
@@ -16,18 +19,25 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.common.collect.Multimaps.index
 import com.test.app.democode.LogUtils
+import com.test.app.democode.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -50,6 +60,47 @@ class ComposeDemo {
                     MovieOverview(movie)
                 }
             }
+        }
+        Box {
+            val listState = rememberLazyListState()
+
+//            androidx.compose.foundation.Image(
+//                modifier = Modifier.offset(
+//                    with(LocalDensity.current) {
+//                        // State read of firstVisibleItemScrollOffset in composition
+//                        (listState.firstVisibleItemScrollOffset / 2).toDp()
+//                    }
+//                )
+//            )
+
+            LazyColumn(state = listState) {
+                // ...
+            }
+        }
+    }
+
+    @Composable
+    fun recycle(){
+        Box {
+            var imageHeightPx by remember { mutableIntStateOf(0) }
+
+//            Image(
+//                //painter = painterResource(R.drawable.rectangle),
+//                contentDescription = "I'm above the text",
+//                modifier = Modifier
+//                    .fillMaxWidth()
+//                    .onSizeChanged { size ->
+//                        // Don't do this
+//                        imageHeightPx = size.height
+//                    }
+//            )
+
+            BasicText(
+                text = "I'm below the image",
+                modifier = Modifier.padding(
+                    top = with(LocalDensity.current) { imageHeightPx.toDp() }
+                )
+            )
         }
     }
 
@@ -159,8 +210,15 @@ class ComposeDemo {
         Box {
             val listState = rememberLazyListState()
 
+            val mutableState = remember { mutableStateOf("aaa") }
+            var value by remember { mutableStateOf("aaa") }
+            val (value1, setValue) = remember { mutableStateOf("aaa") }
+            BasicText(text = value)
             LazyColumn(state = listState) {
                 // ...
+                mutableState.value = "bbb"
+                value = "bbb"
+
             }
 
             // Show the button if the first visible item is past

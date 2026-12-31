@@ -1,0 +1,184 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>在 Compose 中保存 UI 状态（Save UI state in Compose）</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --surface:#ffffff; --border:#e3e6ec; --ink:#1f2430; --ink2:#4a5160; --ink3:#7a8494;
+    --accent:#2f6fed; --accent-soft:#eaf0fe; --code-bg:#f2f4f8; --callout:#f3f6ff; --callout-bar:#2f6fed;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .layout{display:flex;gap:28px;max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+  main{flex:1;min-width:0}
+  aside{width:220px;flex:none;position:sticky;top:24px;align-self:flex-start;max-height:calc(100vh - 48px);overflow:auto}
+  @media (max-width:900px){.layout{flex-direction:column} aside{position:static;width:auto;max-height:none}}
+  header.hero{padding:26px 30px 22px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:22px}
+  header.hero h1{margin:0 0 10px;font-size:26px;line-height:1.35;border:none;padding:0}
+  .meta{color:var(--ink3);font-size:13px}
+  article{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 34px 34px}
+  h2{font-size:20px;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:17px;margin:24px 0 10px}
+  p{margin:12px 0}
+  ul{margin:10px 0 14px;padding-left:22px}
+  li{margin:6px 0}
+  code{font-family:Consolas,"Cascadia Mono","JetBrains Mono",monospace;font-size:13.5px;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+  pre{margin:0;background:#1f2430;color:#e8edf5;padding:16px 18px;border-radius:8px;overflow:auto;line-height:1.6}
+  pre code{background:none;color:inherit;padding:0;font-size:13px}
+  figure.code{margin:14px 0 16px}
+  .src-link{font-size:13px;color:var(--ink3);margin:4px 0 18px}
+  blockquote.callout{margin:16px 0;padding:10px 16px;background:var(--callout);border-left:4px solid var(--callout-bar);border-radius:0 8px 8px 0}
+  blockquote.callout p{margin:6px 0}
+  blockquote.callout ul{margin:6px 0 6px}
+  figure.shot{margin:18px 0 22px;text-align:center}
+  figure.shot img{max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+  figure.shot figcaption{margin-top:8px;font-size:13px;color:var(--ink3)}
+  hr.rule{border:0;border-top:1px solid var(--border);margin:26px 0}
+  aside nav{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  aside .toc-title{font-weight:600;font-size:13px;color:var(--ink2);margin-bottom:8px}
+  aside a{display:block;padding:5px 0;font-size:13.5px;color:var(--ink2)}
+  aside a:hover{color:var(--accent)}
+  .table-wrap{overflow-x:auto;margin:16px 0}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--code-bg);font-weight:600}
+  @media print{aside{display:none} body{background:#fff} article,header.hero{border:none}}
+</style></head><body>
+<div class="layout"><main>
+    <header class="hero"><h1>在 Compose 中保存 UI 状态（Save UI state in Compose）</h1><div class="meta">依据 Android Developers 英文原文重写（不参考官方中文翻译）· 术语保留英文原词 · <a href="https://developer.android.google.cn/develop/ui/compose/state-saving?hl=en" target="_blank" rel="noreferrer">查看英文原文</a></div></header>
+    <article>
+<p>根据你的状态提升到哪里、以及需要什么逻辑，你可以用不同的 API 来<strong>存储和恢复</strong> UI 状态。每个应用都会组合使用几种 API 来达到最好的效果。</p>
+<blockquote class="callout"><p><strong>注意</strong>：状态该提升到哪里，可以看 <a href="https://developer.android.google.cn/develop/ui/compose/state-hoisting" target="_blank" rel="noreferrer">Where to hoist state</a> 文档。</p></blockquote>
+<p>任何 Android 应用都可能因为 Activity 或进程重建而<strong>丢失 UI 状态</strong>。状态丢失可能由以下事件引起：</p>
+<ul><li><strong>配置变更（configuration change）</strong>：Activity 会被销毁并重建，除非你手动处理了配置变更；</li><li><strong>系统发起的进程死亡（system-initiated process death）</strong>：应用在后台，设备为了给其它进程腾出资源（比如内存）而回收它。</li></ul>
+<blockquote class="callout"><p><strong>注意</strong>：系统发起的进程死亡，和<strong>用户发起的进程死亡</strong>不同——后者是用户明确关掉了 Activity。用户主动关掉时，丢失瞬态状态通常是合理的（比如丢失动画状态、或者表单里 TextField 填到一半的内容）。</p></blockquote>
+<p>在这些事件之后保留状态，对良好的用户体验至关重要。保留哪些状态取决于你应用独特的用户流程。作为最佳实践，<strong>至少要保留用户输入和与导航相关的状态</strong>。例子包括：列表的滚动位置、用户想看详情的条目 ID、用户正在进行的偏好选择、文本框中输入的内容。</p>
+<p>本文总结可用的 API，取决于你的状态提升到哪里、以及需要什么逻辑。</p>
+<h2 id="h-一-UI-逻辑">一、UI 逻辑</h2>
+<p>如果你的状态提升在<strong>UI 层</strong>——不管是 composable 函数里，还是作用域限定在 Composition 上的普通 state holder 类里——都可以用 <strong>rememberSaveable</strong> 来让状态跨 Activity 和进程重建存活。</p>
+<p>下面这个片段用 rememberSaveable 存一个布尔型的 UI 元素状态：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun ChatBubble(
+    message: Message
+) {
+    var showDetails by rememberSaveable { mutableStateOf(false) }
+
+    ClickableText(
+        text = AnnotatedString(message.content),
+        onClick = { showDetails = !showDetails }
+    )
+
+    if (showDetails) {
+        Text(message.timestamp)
+    }
+}</code></pre></figure>
+<p>showDetails 是个布尔变量，记录聊天气泡是收起还是展开。</p>
+<blockquote class="callout"><p><strong>重要</strong>：存在 saved instance state 里的数据，通常是依赖用户输入或导航的瞬态状态。例子包括列表滚动位置、用户想看详情的条目 ID、正在进行的偏好选择、文本框输入。</p></blockquote>
+<p>rememberSaveable 通过 saved instance state 机制，把 UI 元素状态存进 <strong>Bundle</strong>。它能自动把基本类型存进 bundle。如果你的状态是<strong>非基本类型</strong>（比如 data class），可以用其它存储机制，比如 <strong>Parcelize</strong> 注解、Compose API 的 <strong>listSaver</strong> 和 <strong>mapSaver</strong>，或者写一个继承 Compose runtime <strong>Saver</strong> 类的自定义 saver。详见 "Ways to store state" 文档。</p>
+<p>下面这个片段里，<strong>rememberLazyListState</strong> API 用 rememberSaveable 保存 <strong>LazyListState</strong>——它包含 LazyColumn 或 LazyRow 的滚动状态。它用了自定义 saver <strong>LazyListState.Saver</strong>，能存储和恢复滚动状态。Activity 或进程重建之后（比如配置变更、设备方向改变后），滚动状态会保留下来。</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun rememberLazyListState(
+    initialFirstVisibleItemIndex: Int = 0,
+    initialFirstVisibleItemScrollOffset: Int = 0
+): LazyListState {
+    return rememberSaveable(saver = LazyListState.Saver) {
+        LazyListState(
+            initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset
+        )
+    }
+}</code></pre></figure>
+<h3>最佳实践</h3>
+<p>rememberSaveable 用一个 <strong>Bundle</strong> 来存 UI 状态；这个 Bundle 还被其它写它的 API 共享——比如你 Activity 里的 <strong>onSaveInstanceState()</strong> 调用。但 Bundle 的<strong>大小有限</strong>，存大对象可能导致运行时的 <strong>TransactionTooLarge</strong> 异常。在<strong>单 Activity 应用</strong>里，同一个 Bundle 在整个应用里复用，这个问题尤其突出。</p>
+<p>为了避免这类崩溃，<strong>不要往 Bundle 里存大而复杂的对象或对象列表</strong>。应该只存<strong>最少</strong>的状态，比如 ID 或键，再用这些去把恢复更复杂 UI 状态的事交给其它机制，比如持久化存储。</p>
+<blockquote class="callout"><p><strong>注意</strong>：在某些情况下，不存储所有 UI 元素的状态也是可以接受的。这些设计选择取决于你应用的具体用例、以及用户期待它怎么表现。</p></blockquote>
+<h3>验证状态恢复</h3>
+<p>你可以验证用 rememberSaveable 存在 Compose 元素里的状态，在 Activity 或进程重建后是否正确恢复。有专门的 API 来做这件事，比如 <strong>StateRestorationTester</strong>。详见 "Testing" 文档里的 "verify state restoration" 一节。</p>
+<h2 id="h-二-业务逻辑">二、业务逻辑</h2>
+<p>如果你的 UI 元素状态因为业务逻辑需要而提升到了 ViewModel，那就可以用 ViewModel 的 API。</p>
+<p>在 Android 应用里用 ViewModel 的一大好处是：它<strong>免费帮你处理配置变更</strong>。配置变更时 Activity 被销毁重建，提升到 ViewModel 的 UI 状态仍留在内存里；重建之后，旧的 ViewModel 实例会被附到新的 Activity 实例上。</p>
+<blockquote class="callout"><p><strong>注意</strong>：ViewModel 作为屏幕级 state holder 的实现，负责产生屏幕 UI 状态所需的业务逻辑。你应该<strong>出于架构上的合理</strong>把 UI 状态提升到 ViewModel，而不是为了"它能免费处理配置变更"。</p></blockquote>
+<p>不过，ViewModel 实例<strong>无法在系统发起的进程死亡中存活</strong>。要让 UI 状态存活，得用 <strong>ViewModel 的 Saved State 模块</strong>，里面有 <strong>SavedStateHandle</strong> API。</p>
+<h3>最佳实践</h3>
+<p><strong>SavedStateHandle</strong> 也是用 Bundle 机制存 UI 状态，所以只应该用它来存<strong>简单的 UI 元素状态</strong>。</p>
+<p><strong>屏幕 UI 状态</strong>是应用业务规则、访问 UI 之外各层产生的，不应该存进 SavedStateHandle——因为它可能又复杂又大。复杂或大的数据可以用别的机制存，比如<strong>本地持久化存储</strong>。进程重建之后，屏幕会用从 SavedStateHandle 恢复的瞬态状态（如果有）重建，而屏幕 UI 状态则由数据层<strong>重新产生</strong>。</p>
+<blockquote class="callout"><p><strong>注意</strong>：保存 UI 状态的各种方式，详见 "Save UI states" 文档。</p></blockquote>
+<h3>SavedStateHandle 的 API</h3>
+<p>SavedStateHandle 有不同的 API 来存 UI 元素状态，最主要的两个：</p>
+<ul><li>Compose <strong>State</strong>：<strong>saveable()</strong></li><li><strong>StateFlow</strong>：<strong>getStateFlow()</strong></li></ul>
+<h4>Compose State</h4>
+<p>用 SavedStateHandle 的 <strong>saveable</strong> API 来把 UI 元素状态当作 MutableState 读写，这样只写很少的代码就能跨 Activity 和进程重建存活。</p>
+<p>saveable API 开箱支持基本类型，并且接收一个 <strong>stateSaver</strong> 参数来用自定义 saver——和 rememberSaveable() 一样。</p>
+<p>下面这个片段里，message 存用户在 TextField 里输入的内容：</p>
+<figure class="code"><pre><code class="lang-kotlin">class ConversationViewModel(
+    savedStateHandle: SavedStateHandle
+) : ViewModel() {
+
+    var message by savedStateHandle.saveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(""))
+    }
+        private set
+
+    fun update(newMessage: TextFieldValue) {
+        message = newMessage
+    }
+
+    /*...*/
+}
+
+val viewModel = ConversationViewModel(SavedStateHandle())
+
+@Composable
+fun UserInput(/*...*/) {
+    TextField(
+        value = viewModel.message,
+        onValueChange = { viewModel.update(it) }
+    )
+}</code></pre></figure>
+<blockquote class="callout"><p><strong>注意</strong>：saveable API 是<strong>实验性</strong>的。</p><p>更多用法见 SavedStateHandle 的 saveable API 文档。</p></blockquote>
+<h4>StateFlow</h4>
+<p>用 <strong>getStateFlow()</strong> 存 UI 元素状态，并从 SavedStateHandle 里把它当 Flow 消费。这个 <strong>StateFlow 是只读的</strong>，API 要求你指定一个 <strong>key</strong>，这样你能替换这个 flow 来发射新值。用你配置的键，就能取回这个 StateFlow 并收集它的最新值。</p>
+<p>下面这个片段里，savedFilterType 是一个 StateFlow 变量，存着聊天应用里用于聊天频道列表的筛选类型：</p>
+<figure class="code"><pre><code class="lang-kotlin">private const val CHANNEL_FILTER_SAVED_STATE_KEY = "ChannelFilterKey"
+
+class ChannelViewModel(
+    channelsRepository: ChannelsRepository,
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
+
+    private val savedFilterType: StateFlow&lt;ChannelsFilterType&gt; = savedStateHandle.getStateFlow(
+        key = CHANNEL_FILTER_SAVED_STATE_KEY, initialValue = ChannelsFilterType.ALL_CHANNELS
+    )
+
+    private val filteredChannels: Flow&lt;List&lt;Channel&gt;&gt; =
+        combine(channelsRepository.getAll(), savedFilterType) { channels, type -&gt;
+            filter(channels, type)
+        }.onStart { emit(emptyList()) }
+
+    fun setFiltering(requestType: ChannelsFilterType) {
+        savedStateHandle[CHANNEL_FILTER_SAVED_STATE_KEY] = requestType
+    }
+
+    /*...*/
+}
+
+enum class ChannelsFilterType {
+    ALL_CHANNELS, RECENT_CHANNELS, ARCHIVED_CHANNELS
+}</code></pre></figure>
+<p>每当用户选了新的筛选类型，setFiltering 就会被调用，把新值存进 SavedStateHandle 里这个键对应的位置。savedFilterType 是一个 flow，发射该键上存储的最新值；filteredChannels 订阅这个 flow 来做频道筛选。</p>
+<h3>小结</h3>
+<p>下表总结了本节介绍的 API、以及各自在何时用来保存 UI 状态：</p>
+<div class="table-wrap"><table><thead><tr><th>事件</th><th>UI 逻辑</th><th>ViewModel 里的业务逻辑</th></tr></thead><tbody><tr><td>配置变更</td><td>rememberSaveable</td><td>自动处理</td></tr><tr><td>系统发起的进程死亡</td><td>rememberSaveable</td><td>SavedStateHandle</td></tr></tbody></table></div>
+<p>用哪个 API 取决于状态存在哪里、以及需要什么逻辑。用于 <strong>UI 逻辑</strong>的状态，用 rememberSaveable；用于<strong>业务逻辑</strong>、且存在 ViewModel 里的状态，用 SavedStateHandle 保存。</p>
+<p>你应该用 bundle 类 API（rememberSaveable 和 SavedStateHandle）存<strong>少量</strong> UI 状态——这些数据只是把 UI 恢复到之前状态所需的最小量，再配合其它存储机制。比如，把用户正在看的个人资料 ID 存进 bundle，然后从数据层获取个人资料详情这种大块数据。</p>
+<p>保存 UI 状态的各种方式，详见总的 "Saving UI State" 文档和架构指南的 "data layer" 页面。</p>
+<h2 id="h-延伸阅读">延伸阅读</h2>
+<ul><li><a href="https://developer.android.google.cn/develop/ui/compose/state-hoisting" target="_blank" rel="noreferrer">Where to hoist state</a></li><li><a href="https://developer.android.google.cn/develop/ui/compose/state" target="_blank" rel="noreferrer">State and Jetpack Compose</a></li><li><a href="https://developer.android.google.cn/develop/ui/compose/state-lifespans" target="_blank" rel="noreferrer">State lifespans in Compose</a></li></ul>
+    </article>
+    </main><aside><nav><div class="toc-title">本篇大纲</div>
+      <a href="#h-一-UI-逻辑">一、UI 逻辑</a>
+      <a href="#h-二-业务逻辑">二、业务逻辑</a>
+      <a href="#h-延伸阅读">延伸阅读</a>
+</nav></aside></div></body></html>

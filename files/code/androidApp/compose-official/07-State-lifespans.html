@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compose 中状态的生命周期（State lifespans in Compose）</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --surface:#ffffff; --border:#e3e6ec; --ink:#1f2430; --ink2:#4a5160; --ink3:#7a8494;
+    --accent:#2f6fed; --accent-soft:#eaf0fe; --code-bg:#f2f4f8; --callout:#f3f6ff; --callout-bar:#2f6fed;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .layout{display:flex;gap:28px;max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+  main{flex:1;min-width:0}
+  aside{width:220px;flex:none;position:sticky;top:24px;align-self:flex-start;max-height:calc(100vh - 48px);overflow:auto}
+  @media (max-width:900px){.layout{flex-direction:column} aside{position:static;width:auto;max-height:none}}
+  header.hero{padding:26px 30px 22px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:22px}
+  header.hero h1{margin:0 0 10px;font-size:26px;line-height:1.35;border:none;padding:0}
+  .meta{color:var(--ink3);font-size:13px}
+  article{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 34px 34px}
+  h2{font-size:20px;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:17px;margin:24px 0 10px}
+  p{margin:12px 0}
+  ul{margin:10px 0 14px;padding-left:22px}
+  li{margin:6px 0}
+  code{font-family:Consolas,"Cascadia Mono","JetBrains Mono",monospace;font-size:13.5px;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+  pre{margin:0;background:#1f2430;color:#e8edf5;padding:16px 18px;border-radius:8px;overflow:auto;line-height:1.6}
+  pre code{background:none;color:inherit;padding:0;font-size:13px}
+  figure.code{margin:14px 0 16px}
+  .src-link{font-size:13px;color:var(--ink3);margin:4px 0 18px}
+  blockquote.callout{margin:16px 0;padding:10px 16px;background:var(--callout);border-left:4px solid var(--callout-bar);border-radius:0 8px 8px 0}
+  blockquote.callout p{margin:6px 0}
+  blockquote.callout ul{margin:6px 0 6px}
+  figure.shot{margin:18px 0 22px;text-align:center}
+  figure.shot img{max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+  figure.shot figcaption{margin-top:8px;font-size:13px;color:var(--ink3)}
+  hr.rule{border:0;border-top:1px solid var(--border);margin:26px 0}
+  aside nav{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  aside .toc-title{font-weight:600;font-size:13px;color:var(--ink2);margin-bottom:8px}
+  aside a{display:block;padding:5px 0;font-size:13.5px;color:var(--ink2)}
+  aside a:hover{color:var(--accent)}
+  .table-wrap{overflow-x:auto;margin:16px 0}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--code-bg);font-weight:600}
+  @media print{aside{display:none} body{background:#fff} article,header.hero{border:none}}
+</style></head><body>
+<div class="layout"><main>
+    <header class="hero"><h1>Compose 中状态的生命周期（State lifespans in Compose）</h1><div class="meta">依据 Android Developers 英文原文重写（不参考官方中文翻译）· 术语保留英文原词 · <a href="https://developer.android.google.cn/develop/ui/compose/state-lifespans?hl=en" target="_blank" rel="noreferrer">查看英文原文</a></div></header>
+    <article>
+<p>在 Jetpack Compose 中，composable 函数经常用 <strong>remember</strong> 函数持有状态。被记住的值可以在<strong>重组之间</strong>复用（详见 "State and Jetpack Compose"）。</p>
+<p>不过，remember 只是"让值跨重组存活"的工具，而状态往往需要活<strong>更久</strong>——超过一次组合的生命周期。本文讲清楚 <strong>remember</strong>、<strong>retain</strong>、<strong>rememberSaveable</strong>、<strong>rememberSerializable</strong> 这几个 API 的区别、何时选哪个，以及管理"记住的值"和"保留（retain）的值"的最佳实践。</p>
+<h2 id="h-一-选择正确的生命周期">一、选择正确的生命周期</h2>
+<p>Compose 里有好几个函数，能帮你让状态跨组合、甚至更久地存活：remember、retain、rememberSaveable、rememberSerializable。它们的生命周期和语义不同，各自适合存不同种类的状态。差异见下表：</p>
+<div class="table-wrap"><table><thead><tr><th>能力</th><th>remember</th><th>retain</th><th>rememberSaveable / rememberSerializable</th></tr></thead><tbody><tr><td>值能跨<strong>重组</strong>存活？</td><td>✅</td><td>✅</td><td>✅</td></tr><tr><td>值能跨 <strong>Activity 重建</strong>存活？</td><td>❌</td><td>✅</td><td>✅</td></tr><tr><td>恢复后是什么</td><td>—</td><td>—</td><td>返回<strong>相等的（==）</strong>对象，可能是反序列化出来的副本；不是同一个引用（===）</td></tr><tr><td>值能跨<strong>进程死亡</strong>存活？</td><td>❌</td><td>❌</td><td>✅</td></tr><tr><td>支持的数据类型</td><td>所有</td><td>不能引用"Activity 销毁后会泄漏"的对象</td><td>必须是可序列化的（自定义 Saver 或 kotlinx.serialization）</td></tr><tr><td>适用场景</td><td>作用域限定在组合里的对象；composable 的配置对象；<strong>丢失后可以重建、又不影响 UI 保真度</strong>的状态；缓存</td><td>长期存活或"管理器"类对象</td><td>用户输入；<strong>应用无法重建的状态</strong>，包括文本框输入、滚动状态、开关状态等</td></tr></tbody></table></div>
+<h3>1. remember</h3>
+<p>remember 是 Compose 里最常用的存状态方式。remember 第一次被调用时，执行传入的计算，并把它<strong>记住</strong>——也就是由 Compose 存起来，供这个 composable 以后复用。composable 重组时会再次执行它的代码，但对 remember 的调用会<strong>返回上次组合时存的值</strong>，而不是重新执行计算。</p>
+<p>composable 函数的每个实例都有自己的一套"记住的值"，这叫作<strong>位置记忆（positional memoization）</strong>。被记住的值绑定在组合层级中的<strong>位置</strong>上；同一个 composable 用在不同的位置，每个实例都有自己的一套记住的值。</p>
+<p>当记住的值不再被使用，它就被<strong>遗忘（forgotten）</strong>，记录被丢弃。被遗忘的时机是：它从组合层级中被移除（包括——不用 key composable 或 MovableContent 就把一个值移除再添加到别的位置），或者用不同的键参数调用它。</p>
+<p>在本文介绍的四种记忆机制里，<strong>remember 生命周期最短、遗忘得最早</strong>。这让它最适合：</p>
+<ul><li>创建内部状态对象，比如滚动位置、动画状态；</li><li>避免每次重组都重建昂贵的对象。</li></ul>
+<p>但你应该<strong>避免</strong>：</p>
+<ul><li>用 remember 存<strong>任何用户输入</strong>——因为 Activity 配置变更和系统发起的进程死亡后，记住的对象会被遗忘。</li></ul>
+<h3>2. rememberSaveable 与 rememberSerializable</h3>
+<p>rememberSaveable 和 rememberSerializable 建立在 remember 之上，是本文里生命周期最长的记忆函数。除了在重组之间做位置记忆，它们还能<strong>保存</strong>值，让值能在 Activity 重建之后恢复——包括配置变更、以及进程死亡（系统在后台杀掉你的应用进程，通常是为了给前台应用腾内存，或者用户在你应用运行时撤销了权限）。</p>
+<ul><li><strong>rememberSerializable</strong> 的用法和 rememberSaveable 一样，但它<strong>自动支持</strong>用 <strong>kotlinx.serialization</strong> 库序列化的复杂类型的持久化。如果你的类型（或能标记为）带 <code>@Serializable</code>，就选 rememberSerializable；其它情况选 rememberSaveable。</li></ul>
+<p>这让两者都成为<strong>存储与用户输入相关的状态</strong>的理想选择——文本输入、滚动位置、开关状态等等。你应该保存这类状态，确保用户永远不会丢失他们的位置。一般来说，只要某段状态<strong>你的应用没法从其它持久化数据源（比如数据库）重新取到</strong>，就该用 rememberSaveable 或 rememberSerializable 把它记住。</p>
+<p>注意：rememberSaveable 和 rememberSerializable 是通过把它们<strong>序列化进 Bundle</strong> 来保存值的。这带来两个后果：</p>
+<ul><li>你记住的值必须能用以下数据类型表示：基本类型（包括 Int、Long、Float、Double）、String、或这些类型的数组；</li><li>保存的值被恢复时，会是一个<strong>新建实例</strong>——它等于（==）之前的值，但<strong>不是</strong>组合之前用的那个引用（===）。</li></ul>
+<p>如果不使用 kotlinx.serialization 来存更复杂的数据类型，可以实现一个自定义 <strong>Saver</strong>，把你的对象序列化/反序列化进支持的数据类型。注意 Compose 开箱就认识 <strong>State、List、Map、Set</strong> 这些常见数据类型，会自动帮你转换成支持的类型。下面是一个 Size 类的 Saver 示例，它用 listSaver 把 Size 的所有属性打包进一个列表：</p>
+<figure class="code"><pre><code class="lang-kotlin">data class Size(val x: Int, val y: Int) {
+    object Saver : androidx.compose.runtime.saveable.Saver&lt;Size, Any&gt; by listSaver(
+        save = { listOf(it.x, it.y) },
+        restore = { Size(it[0], it[1]) }
+    )
+}
+
+@Composable
+fun rememberSize(x: Int, y: Int) {
+    rememberSaveable(x, y, saver = Size.Saver) {
+        Size(x, y)
+    }
+}</code></pre></figure>
+<h3>3. retain</h3>
+<p><strong>retain</strong> API 在生命周期上正好位于 remember 和 rememberSaveable/rememberSerializable 之间。它取名不同，是因为"被保留（retained）的值"经历的也是另一种生命周期。</p>
+<p>当值被<strong>保留</strong>时，它一方面被位置记忆，另一方面被存到一个<strong>独立的、生命周期和应用绑定的辅助数据结构</strong>里。被保留的值能<strong>不经过序列化</strong>就跨配置变更存活，但<strong>不能跨进程死亡</strong>。如果组合层级重建之后这个值不再被使用，它就被<strong>退役（retired，相当于 retained 版的遗忘）</strong>。</p>
+<p>作为生命周期比 rememberSaveable 短的交换，retain 能保存<strong>无法序列化</strong>的值——比如 lambda 表达式、flow、以及位图这类大对象。例如，你可以用 retain 管理一个媒体播放器（比如 ExoPlayer），让它在配置变更期间不中断播放：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun MediaPlayer() {
+    // Use the application context to avoid a memory leak
+    val applicationContext = LocalContext.current.applicationContext
+    val exoPlayer = retain { ExoPlayer.Builder(applicationContext).apply { /* ... */ }.build() }
+    // ...
+}</code></pre></figure>
+<blockquote class="callout"><p><strong>注意</strong>：不要用 retain 去存生命周期<strong>比 retain 提供的更短</strong>的对象，否则会导致<strong>内存泄漏</strong>。这对 retain 的 key 输入同样适用——只要值还被保留着，key 就一直被引用。</p><p>应避免保留那些"创建和管理不在你掌控之中"的对象，包括 <strong>Activity、View、Fragment、ViewModel、Context、Lifecycle</strong>，以及引用这些类型的任何对象。一般来说，<strong>你不该放进 ViewModel 的对象，也不该 retain</strong>。</p><p>想给代码里的某个类标记为"不应该被保留"，可以给它加 <code>@DoNotRetain</code> 注解。</p><p><strong>注意</strong>：retain API 从 Compose 1.10 起在 <code>androidx.compose.runtime:runtime-retain</code> 产物中提供；跨配置变更保留值的能力由 <code>androidx.compose.ui:ui:1.10.0</code> 提供。我们也在为 androidx.navigation 和 androidx.navigation3 添加 retain 支持，未来版本发布。</p></blockquote>
+<h4>retain 与 ViewModel 的对比</h4>
+<p>从最常用的能力——"跨配置变更保留对象实例"——来看，retain 和 ViewModel 提供的功能是类似的。该选 retain 还是 ViewModel，取决于你保留的是什么类型的值、它应该被限定在什么作用域、以及你是否需要额外功能。</p>
+<p><strong>ViewModel</strong> 是通常用来封装"应用 UI 与数据层之间通信"的对象。它能让你把逻辑从 composable 函数里挪出来，提升可测试性。ViewModel 在 ViewModelStore 里作为<strong>单例</strong>管理，生命周期和被保留的值不同：ViewModel 会一直活跃到它的 ViewModelStore 被销毁；而被保留的值在内容从组合中<strong>永久移除</strong>时退役（例如配置变更后 UI 层级重建、且重建后没有消费这个值，它就会退役）。</p>
+<p>ViewModel 还开箱集成了 Dagger/Hilt 的依赖注入、SavedState 集成、以及启动后台任务的协程支持。这让 ViewModel 成为启动后台任务和网络请求、与应用里其它数据源交互、以及可选地捕获并持久化关键 UI 状态的理想位置——这些状态既要在 ViewModel 中跨配置变更保留，又要能跨进程死亡存活。</p>
+<p><strong>retain</strong> 最适合作用域限定在<strong>具体 composable 实例</strong>上、且不需要在兄弟 composable 之间复用或共享的对象。ViewModel 是存 UI 状态、执行后台任务的好地方；而 retain 适合存 UI"管道"类的对象，比如缓存、曝光埋点与分析、对 AndroidView 的依赖、以及与 Android OS 交互或管理第三方库（比如支付处理器、广告）的对象。</p>
+<p>对设计自定义架构模式的高级用户（不走 Modern Android app architecture 推荐的那套）：retain 也能用来搭建<strong>内部类似 ViewModel 的 API</strong>。虽然它不提供协程和 saved-state 的开箱支持，但可以作为这类"仿 ViewModel"的生命周期基石，在上面自建这些能力。如何设计这类组件的细节超出本文范围。</p>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>retain</th><th>ViewModel</th></tr></thead><tbody><tr><td>作用域</td><td>不共享值；每个值被保留在组合层级的某个具体位置并与之关联。在不同位置保留同一类型，总是作用于新实例</td><td>ViewModelStore 里的单例</td></tr><tr><td>销毁时机</td><td>永久离开组合层级时</td><td>ViewModelStore 被清空或销毁时</td></tr><tr><td>额外功能</td><td>能在对象"是否在组合层级里"时收到回调</td><td>内置 coroutineScope、支持 SavedStateHandle、可用 Hilt 注入</td></tr><tr><td>所有者</td><td>RetainedValuesStore</td><td>ViewModelStore</td></tr><tr><td>适用场景</td><td>保留仅属于某个 composable 实例的 UI 专用值；曝光埋点（可能通过 RetainedEffect）；作为自定义"仿 ViewModel"架构组件的基石</td><td>把 UI 与数据层的交互抽到单独的类里，便于组织代码和测试；把 Flow 转换成 State、调用不该被配置变更打断的挂起函数；在大块 UI 区域（比如整个屏幕）共享状态；与 View 互操作</td></tr></tbody></table></div>
+<h3>4. 组合使用 retain 和 rememberSaveable / rememberSerializable</h3>
+<p>有时，一个对象需要<strong>同时具备</strong> retained 和 remembered/saved 两种生命周期。这可能意味着你的对象应该是个 ViewModel——ViewModel 通过 Saved State 模块能支持保存状态。</p>
+<p>确实可以同时用 retain 和 rememberSaveable/rememberSerializable。但正确地组合两种生命周期会<strong>显著增加复杂度</strong>。我们建议只在更高级、更自定义的架构模式里采用这种写法，并且仅当以下条件<strong>全部</strong>满足：</p>
+<ul><li>你在定义一个由"必须保留"和"必须保存"的混合值组成的对象（例如：既跟踪用户输入、又带一个不能写盘的<strong>内存缓存</strong>）；</li><li>你的状态作用域限定在某个 composable 上，不适合 ViewModel 的单例作用域或生命周期。</li></ul>
+<p>都满足时，我们建议把你的类拆成三部分：<strong>被保存的数据</strong>、<strong>被保留的数据</strong>、以及一个<strong>没有自己状态的"中介"对象</strong>——它把更新委托给 retained 对象和 saved 对象。这个模式形如：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun rememberAndRetain(): CombinedRememberRetained {
+    val saveData = rememberSerializable(serializer = serializer&lt;ExtractedSaveData&gt;()) {
+        ExtractedSaveData()
+    }
+    val retainData = retain { ExtractedRetainData() }
+    return remember(saveData, retainData) {
+        CombinedRememberRetained(saveData, retainData)
+    }
+}
+
+@Serializable
+data class ExtractedSaveData(
+    // All values that should persist process death should be managed by this class.
+    var savedData: AnotherSerializableType = defaultValue()
+)
+
+class ExtractedRetainData {
+    // All values that should be retained should appear in this class.
+    // It's possible to manage a CoroutineScope using RetainObserver.
+    // See the full sample for details.
+    var retainedData = Any()
+}
+
+class CombinedRememberRetained(
+    private val saveData: ExtractedSaveData,
+    private val retainData: ExtractedRetainData,
+) {
+    fun doAction() {
+        // Manipulate the retained and saved state as needed.
+    }
+}</code></pre></figure>
+<p>按生命周期把状态拆开之后，职责和存储的边界就变得非常明确。有意让 save 数据<strong>不能</strong>被 retain 数据操作——这避免了"savedInstanceState 的 bundle 已经被捕获、却还试图更新它"的场景。它也让你能通过测试构造函数来测试重建场景，而不必调用 Compose 或模拟 Activity 重建。</p>
+<p>完整示例见 <a href="https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/runtime/runtime-retain/samples/src/main/kotlin/androidx/compose/runtime/retain/samples/RetainAndSaveSample.kt" target="_blank" rel="noreferrer">RetainAndSaveSample.kt</a>。</p>
+<blockquote class="callout"><p><strong>注意</strong>：<strong>不要</strong>去 retain 一个由 remember、rememberSaveable 或 rememberSerializable 创建的对象。对同一个对象既 retain 又 remember 是<strong>反模式</strong>，违反两条更一般的建议：</p><ul><li>不要保留生命周期比 retain 更短的对象；</li><li>不要把同一个对象 remember 两次。</li></ul><p>保留一个已经被 remember 的对象，并不能正确地保留和保存它，可能导致对象收到<strong>重复回调</strong>，并带来意料之外的 bug。</p></blockquote>
+<h2 id="h-二-位置记忆与自适应布局">二、位置记忆与自适应布局</h2>
+<p>Android 应用要支持很多形态：手机、折叠屏、平板、桌面。应用经常需要用<strong>自适应布局</strong>在这些形态之间切换。比如，平板上的应用可以显示两栏的列表-详情视图，而小屏手机上则在列表页和详情页之间导航。</p>
+<p>由于记住的值和被保留的值都是<strong>按位置记忆</strong>的，它们只有在组合层级中出现在<strong>同一个位置</strong>时才会被复用。布局为了适应不同形态改了组合层级的结构，就可能导致值被遗忘。</p>
+<p>对于 <strong>ListDetailPaneScaffold</strong> 和 <strong>NavDisplay</strong>（Jetpack Navigation 3）这类开箱组件，这不是问题，状态会在布局变化中保留。对于自适应的自定义组件，要通过以下方式之一，确保状态不受布局变化影响：</p>
+<ul><li>确保有状态的 composable 始终在组合层级的<strong>同一位置</strong>被调用：通过改<strong>布局逻辑</strong>来实现自适应布局，而不是在组合层级里搬动对象；</li><li>用 <strong>MovableContent</strong> 优雅地搬动有状态的 composable——MovableContent 的实例能把记住的值和被保留的值从旧位置搬到新位置。</li></ul>
+<h2 id="h-三-Remember-工厂函数">三、Remember 工厂函数</h2>
+<p>虽然 Compose UI 是由 composable 函数组成的，但很多对象参与了组合的创建和组织。最常见的例子是自带状态的复杂 composable 对象，比如接受一个 LazyListState 的 LazyList。</p>
+<p>定义面向 Compose 的对象时，我们建议创建一个 <strong>remember 函数</strong>来定义预期的记忆行为，包括生命周期和键输入。这样你这个状态的消费者就能放心地在组合层级里创建实例——它们会如预期地存活和失效。定义 composable 工厂函数时，遵循这些准则：</p>
+<ul><li>函数名以 <strong>remember</strong> 开头。可选地，如果函数的实现依赖于"对象被保留"、而且这个 API 永远不会改成依赖别的记忆变体，就用 <strong>retain</strong> 前缀；</li><li>如果选择状态持久化、且能写出正确的 Saver 实现，就用 <strong>rememberSaveable</strong> 或 <strong>rememberSerializable</strong>；</li><li>避免副作用，或避免基于"可能与使用场景无关"的 CompositionLocal 初始化值。记住：你创建状态的地方，可能不是消费它的地方。</li></ul>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun rememberImageState(
+    imageUri: String,
+    initialZoom: Float = 1f,
+    initialPanX: Int = 0,
+    initialPanY: Int = 0
+): ImageState {
+    return rememberSaveable(imageUri, saver = ImageState.Saver) {
+        ImageState(
+            imageUri, initialZoom, initialPanX, initialPanY
+        )
+    }
+}
+
+data class ImageState(
+    val imageUri: String,
+    val zoom: Float,
+    val panX: Int,
+    val panY: Int
+) {
+    object Saver : androidx.compose.runtime.saveable.Saver&lt;ImageState, Any&gt; by listSaver(
+        save = { listOf(it.imageUri, it.zoom, it.panX, it.panY) },
+        restore = { ImageState(it[0] as String, it[1] as Float, it[2] as Int, it[3] as Int) }
+    )
+}</code></pre></figure>
+<blockquote class="callout"><p><strong>注意</strong>：我们建议除了标准构造函数、非 composable 的工厂函数之外，<strong>再提供一个 remember 工厂函数</strong>。让实例能在组合之外创建，对调用方有很多好处：便于测试、应用架构更灵活、可自定义默认行为。要验证你的状态消费者在对象来源不同的情况下都能正常工作。</p></blockquote>
+<h2 id="h-延伸阅读">延伸阅读</h2>
+<ul><li><a href="https://developer.android.google.cn/develop/ui/compose/state" target="_blank" rel="noreferrer">State and Jetpack Compose</a></li><li><a href="https://developer.android.google.cn/develop/ui/compose/state-saving" target="_blank" rel="noreferrer">Save UI state in Compose</a></li><li><a href="https://developer.android.google.cn/develop/ui/compose/state-callbacks" target="_blank" rel="noreferrer">Compose state callbacks with RememberObserver and RetainObserver</a></li></ul>
+    </article>
+    </main><aside><nav><div class="toc-title">本篇大纲</div>
+      <a href="#h-一-选择正确的生命周期">一、选择正确的生命周期</a>
+      <a href="#h-二-位置记忆与自适应布局">二、位置记忆与自适应布局</a>
+      <a href="#h-三-Remember-工厂函数">三、Remember 工厂函数</a>
+      <a href="#h-延伸阅读">延伸阅读</a>
+</nav></aside></div></body></html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compose 中的附带效应（Side-effects in Compose）</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --surface:#ffffff; --border:#e3e6ec; --ink:#1f2430; --ink2:#4a5160; --ink3:#7a8494;
+    --accent:#2f6fed; --accent-soft:#eaf0fe; --code-bg:#f2f4f8; --callout:#f3f6ff; --callout-bar:#2f6fed;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .layout{display:flex;gap:28px;max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+  main{flex:1;min-width:0}
+  aside{width:220px;flex:none;position:sticky;top:24px;align-self:flex-start;max-height:calc(100vh - 48px);overflow:auto}
+  @media (max-width:900px){.layout{flex-direction:column} aside{position:static;width:auto;max-height:none}}
+  header.hero{padding:26px 30px 22px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:22px}
+  header.hero h1{margin:0 0 10px;font-size:26px;line-height:1.35;border:none;padding:0}
+  .meta{color:var(--ink3);font-size:13px}
+  article{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 34px 34px}
+  h2{font-size:20px;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:17px;margin:24px 0 10px}
+  p{margin:12px 0}
+  ul{margin:10px 0 14px;padding-left:22px}
+  li{margin:6px 0}
+  code{font-family:Consolas,"Cascadia Mono","JetBrains Mono",monospace;font-size:13.5px;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+  pre{margin:0;background:#1f2430;color:#e8edf5;padding:16px 18px;border-radius:8px;overflow:auto;line-height:1.6}
+  pre code{background:none;color:inherit;padding:0;font-size:13px}
+  figure.code{margin:14px 0 16px}
+  .src-link{font-size:13px;color:var(--ink3);margin:4px 0 18px}
+  blockquote.callout{margin:16px 0;padding:10px 16px;background:var(--callout);border-left:4px solid var(--callout-bar);border-radius:0 8px 8px 0}
+  blockquote.callout p{margin:6px 0}
+  blockquote.callout ul{margin:6px 0 6px}
+  figure.shot{margin:18px 0 22px;text-align:center}
+  figure.shot img{max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+  figure.shot figcaption{margin-top:8px;font-size:13px;color:var(--ink3)}
+  hr.rule{border:0;border-top:1px solid var(--border);margin:26px 0}
+  aside nav{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  aside .toc-title{font-weight:600;font-size:13px;color:var(--ink2);margin-bottom:8px}
+  aside a{display:block;padding:5px 0;font-size:13.5px;color:var(--ink2)}
+  aside a:hover{color:var(--accent)}
+  .table-wrap{overflow-x:auto;margin:16px 0}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--code-bg);font-weight:600}
+  @media print{aside{display:none} body{background:#fff} article,header.hero{border:none}}
+</style></head><body>
+<div class="layout"><main>
+    <header class="hero"><h1>Compose 中的附带效应（Side-effects in Compose）</h1><div class="meta">依据 Android Developers 英文原文重写（不参考官方中文翻译）· 术语保留英文原词 · <a href="https://developer.android.google.cn/develop/ui/compose/side-effects?hl=en" target="_blank" rel="noreferrer">查看英文原文</a></div></header>
+    <article>
+<h2 id="h-一-什么是附带效应">一、什么是附带效应</h2>
+<p><strong>附带效应（side-effect）</strong>，是指发生在 composable 函数作用域之外的应用状态变更。</p>
+<p>由于 composable 有自己的生命周期，而且有一些固有性质——比如重组不可预测、重组可能以不同顺序执行、某些重组可能被丢弃——所以从理想情况来说，<strong>composable 应该是无附带效应的</strong>。</p>
+<p>但有些时候，附带效应又是必需的：比如在满足某个状态条件时触发一次性事件，像显示一个 snackbar，或者跳转到另一个界面。这类动作应该从<strong>能感知 composable 生命周期</strong>的受控环境中调用。本页介绍 Jetpack Compose 提供的各种附带效应 API。</p>
+<h2 id="h-二-状态与效应的使用场景">二、状态与效应的使用场景</h2>
+<p>正如 "Thinking in Compose" 一文所说，composable 应当是无附带效应的。当你需要修改应用状态时（参见 "Managing state" 文档），应该使用 <strong>Effect API</strong>，以保证这些附带效应以可预测的方式执行。</p>
+<blockquote class="callout"><p><strong>术语</strong>：<strong>效应（effect）</strong> 是一种 composable 函数：它不发射界面，而是在组合完成时让附带效应跑起来。</p></blockquote>
+<p>由于效应给 Compose 打开了很多可能性，它很容易被<strong>滥用</strong>。请确保你在效应里做的事情与 UI 相关，并且不会破坏<strong>单向数据流</strong>（参见 "Managing state" 文档）。</p>
+<blockquote class="callout"><p><strong>注意</strong>：响应式 UI 本质上是异步的。Jetpack Compose 在 API 层面拥抱<strong>协程</strong>而非回调来解决这个问题。想了解更多协程知识，请看 "Kotlin coroutines on Android" 指南。</p></blockquote>
+<h2 id="h-三-各个-Effect-API">三、各个 Effect API</h2>
+<h3>3.1 LaunchedEffect：在 composable 的作用域内运行挂起函数</h3>
+<p>如果你想在 composable 的生命周期内执行工作、并且能调用挂起函数（suspend function），就用 <strong>LaunchedEffect</strong> composable。</p>
+<ul><li>当 LaunchedEffect <strong>进入</strong> Composition 时，它会启动一个协程，把传入的代码块作为参数执行；</li><li>当 LaunchedEffect <strong>离开</strong> Composition 时，这个协程会被<strong>取消</strong>；</li><li>如果 LaunchedEffect 因为<strong>键（key）发生变化</strong>而重组（见下文"重启效应"一节），已有的协程会被取消，并在新的协程里启动新的挂起函数。</li></ul>
+<p>举个例子：下面这段动画以可配置的延迟时间让 alpha 值做脉冲：</p>
+<figure class="code"><pre><code class="lang-kotlin">// Allow the pulse rate to be configured, so it can be sped up if the user is running
+// out of time
+var pulseRateMs by remember { mutableLongStateOf(3000L) }
+val alpha = remember { Animatable(1f) }
+LaunchedEffect(pulseRateMs) { // Restart the effect when the pulse rate changes
+    while (isActive) {
+        delay(pulseRateMs) // Pulse the alpha every pulseRateMs to alert the user
+        alpha.animateTo(0f)
+        alpha.animateTo(1f)
+    }
+}</code></pre></figure>
+<p>上面这段代码里，动画用挂起函数 <strong>delay</strong> 等待一段设定时间，然后用 <strong>animateTo</strong> 依次把 alpha 动画到 0 再回到 1。这个动作会在 composable 的整个生命周期内重复执行。</p>
+<h3>3.2 rememberCoroutineScope：获取一个感知组合的协程作用域，用来在 composable 之外启动协程</h3>
+<p>由于 LaunchedEffect 是 composable 函数，它只能在别的 composable 函数里使用。如果你想在 composable 之外启动协程、同时又要让它<strong>绑定到组合上</strong>（离开组合时自动取消），就用 <strong>rememberCoroutineScope</strong>。当你需要手动控制一个或多个协程的生命周期时（比如用户事件发生时取消一个动画），也应该用它。</p>
+<p>rememberCoroutineScope 是一个 composable 函数，它返回一个 CoroutineScope，绑定到<strong>调用它的那个组合点</strong>。当这个调用离开 Composition 时，作用域会被取消。</p>
+<p>沿着上面的例子，你可以用这段代码在用户点击按钮时显示一个 Snackbar：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun MoviesScreen(snackbarHostState: SnackbarHostState) {
+
+    // Creates a CoroutineScope bound to the MoviesScreen's lifecycle
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        }
+    ) { contentPadding -&gt;
+        Column(Modifier.padding(contentPadding)) {
+            Button(
+                onClick = {
+                    // Create a new coroutine in the event handler to show a snackbar
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Something happened!")
+                    }
+                }
+            ) {
+                Text("Press me")
+            }
+        }
+    }
+}</code></pre></figure>
+<h3>3.3 rememberUpdatedState：在效应里引用一个值，但该值变化时不让效应重启</h3>
+<p>LaunchedEffect 会在某个键参数变化时重启。但有些情况下，你想在效应里捕获一个值，同时又<strong>不想</strong>因为这个值变了就让效应重启。这时需要用 <strong>rememberUpdatedState</strong> 创建一个能被捕获、可更新的值引用。对那些包含长期操作、重建和重启代价很高的效应，这种做法非常有用。</p>
+<p>例如，假设你的应用有一个 LandingScreen，一段时间后就会消失。即使 LandingScreen 发生了重组，那个"等待一段时间然后通知超时"的效应也不应该被重启：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun LandingScreen(onTimeout: () -&gt; Unit) {
+
+    // This will always refer to the latest onTimeout function that
+    // LandingScreen was recomposed with
+    val currentOnTimeout by rememberUpdatedState(onTimeout)
+
+    // Create an effect that matches the lifecycle of LandingScreen.
+    // If LandingScreen recomposes, the delay shouldn't start again.
+    LaunchedEffect(true) {
+        delay(SplashWaitTimeMillis)
+        currentOnTimeout()
+    }
+
+    /* Landing screen content */
+}</code></pre></figure>
+<p>为了创建与<strong>调用点生命周期</strong>一致的效应，可以传入一个永不变化的常量（比如 Unit 或 true）作为参数；上面代码用的是 LaunchedEffect(true)。为了确保 onTimeout 这个 lambda <strong>始终</strong>是最新的（LandingScreen 重组时传进来的那个），需要用 rememberUpdatedState 把 onTimeout 包起来。效应里应该使用它返回的 State——也就是代码里的 currentOnTimeout。</p>
+<blockquote class="callout"><p><strong>警告</strong>：LaunchedEffect(true) 和 while(true) 一样可疑。虽然它确实有正当用例，但使用之前<strong>总是</strong>要停下来想一想：这真的是你需要的吗？</p></blockquote>
+<h3>3.4 DisposableEffect：需要清理的效应</h3>
+<p>如果效应在<strong>键发生变化后</strong>、或者 <strong>composable 离开 Composition 时</strong>需要做清理（clean up），就用 <strong>DisposableEffect</strong>。如果 DisposableEffect 的键变化了，composable 需要<strong>销毁（dispose）</strong>当前的效应（也就是做清理），然后再重新调用效应来重置。</p>
+<p>举个例子：你可能想根据 Lifecycle 事件发送分析事件，用 LifecycleObserver 来监听。在 Compose 里要监听这些事件，就用 DisposableEffect 在需要时注册和注销这个观察者：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun HomeScreen(
+    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
+    onStart: () -&gt; Unit, // Send the 'started' analytics event
+    onStop: () -&gt; Unit // Send the 'stopped' analytics event
+) {
+    // Safely update the current lambdas when a new one is provided
+    val currentOnStart by rememberUpdatedState(onStart)
+    val currentOnStop by rememberUpdatedState(onStop)
+
+    // If `lifecycleOwner` changes, dispose and reset the effect
+    DisposableEffect(lifecycleOwner) {
+        // Create an observer that triggers our remembered callbacks
+        // for sending analytics events
+        val observer = LifecycleEventObserver { _, event -&gt;
+            if (event == Lifecycle.Event.ON_START) {
+                currentOnStart()
+            } else if (event == Lifecycle.Event.ON_STOP) {
+                currentOnStop()
+            }
+        }
+
+        // Add the observer to the lifecycle
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        // When the effect leaves the Composition, remove the observer
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    /* Home screen content */
+}</code></pre></figure>
+<p>上面代码里，效应会把 observer 加到 lifecycleOwner 上。如果 lifecycleOwner 变了，效应会被销毁，并用新的 lifecycleOwner 重新开始。</p>
+<blockquote class="callout"><p>DisposableEffect <strong>必须</strong>把 onDispose 作为代码块里的最后一条语句。否则 IDE 会报构建时错误。</p><p><strong>注意</strong>：在 onDispose 里放一个空块不是好做法。总是要重新考虑一下，是不是有更适合你场景的效应。</p></blockquote>
+<h3>3.5 SideEffect：把 Compose 状态发布给非 Compose 代码</h3>
+<p>要把 Compose 状态共享给不受 Compose 管理的对象，用 <strong>SideEffect</strong> composable。使用 SideEffect 能保证效应在<strong>每次成功重组之后</strong>执行。反过来说，在"成功重组"还没保证之前就执行效应是不正确的——如果你直接在 composable 里写效应，就会犯这个错。</p>
+<p>举个例子：你的分析库可能允许你通过给后续所有分析事件附加自定义元数据（本例中叫 "user properties"）来细分用户群体。要把当前用户的用户类型告诉分析库，就用 SideEffect 去更新它的值：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun rememberFirebaseAnalytics(user: User): FirebaseAnalytics {
+    val analytics: FirebaseAnalytics = remember {
+        FirebaseAnalytics()
+    }
+
+    // On every successful composition, update FirebaseAnalytics with
+    // the userType from the current User, ensuring that future analytics
+    // events have this metadata attached
+    SideEffect {
+        analytics.setUserProperty("userType", user.userType)
+    }
+    return analytics
+}</code></pre></figure>
+<h3>3.6 produceState：把非 Compose 状态转换为 Compose 状态</h3>
+<p><strong>produceState</strong> 会启动一个作用域限定在 Composition 的协程，它可以把值推送到一个返回的 State 里。可以用它把非 Compose 状态转换成 Compose 状态，比如把 Flow、LiveData、RxJava 这类由外部订阅驱动的状态引入 Composition。</p>
+<ul><li>producer 在 produceState 进入 Composition 时启动，离开 Composition 时被取消；</li><li>返回的 State 会<strong>合并（conflate）</strong>：设置相同的值不会触发重组。</li></ul>
+<p>尽管 produceState 创建了一个协程，它也可以用来观察<strong>非挂起</strong>的数据源。要取消对该数据源的订阅，使用 <strong>awaitDispose</strong> 函数。</p>
+<p>下面这个例子展示了如何用 produceState 从网络加载图片。loadNetworkImage 这个 composable 函数返回一个 State，可以在其它 composable 中使用。</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun loadNetworkImage(
+    url: String,
+    imageRepository: ImageRepository = ImageRepository()
+): State&lt;Result&lt;Image&gt;&gt; {
+    // Creates a State&lt;T&gt; with Result.Loading as initial value
+    // If either `url` or `imageRepository` changes, the running producer
+    // will cancel and will be re-launched with the new inputs.
+    return produceState&lt;Result&lt;Image&gt;&gt;(initialValue = Result.Loading, url, imageRepository) {
+        // In a coroutine, can make suspend calls
+        val image = imageRepository.load(url)
+
+        // Update State with either an Error or Success result.
+        // This will trigger a recomposition where this State is read
+        value = if (image == null) {
+            Result.Error
+        } else {
+            Result.Success(image)
+        }
+    }
+}</code></pre></figure>
+<blockquote class="callout"><p><strong>注意</strong>：带返回值的 composable，命名应按普通 Kotlin 函数的方式来——以小写字母开头。</p></blockquote>
+<blockquote class="callout"><p><strong>要点</strong>：在背后，produceState 其实用到了其它效应！它用 remember { mutableStateOf(initialValue) } 持有一个 result 变量，并在 LaunchedEffect 里触发 producer 代码块。每当 producer 里的 value 更新，result 状态就会更新成新值。你也可以基于这些现有 API 轻松地写出自己的效应。</p></blockquote>
+<h3>3.7 derivedStateOf：把一个或多个状态对象转换成另一个状态</h3>
+<p>在 Compose 中，每次被观察的状态对象或 composable 输入发生变化，都会发生重组。而状态对象或输入的变化频率，可能高过 UI 实际需要更新的频率，导致<strong>不必要的重组</strong>。</p>
+<p>当 composable 的输入变化频率高于你需要的重组频率时，就应该使用 <strong>derivedStateOf</strong>。常见场景是某个东西变化很频繁（比如滚动位置），但 composable 只需要在它<strong>越过某个阈值</strong>时才做反应。derivedStateOf 会创建一个新的 Compose 状态对象，它只在"你需要"时才更新——作用类似于 Kotlin Flow 的 <strong>distinctUntilChanged()</strong> 操作符。</p>
+<blockquote class="callout"><p><strong>注意</strong>：derivedStateOf 开销较大，只应该在你需要"结果没变时避免不必要的重组"时才用它。</p></blockquote>
+<h4>正确用法</h4>
+<p>下面这段代码展示了 derivedStateOf 的合适用例：</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+// When the messages parameter changes, the MessageList
+// composable recomposes. derivedStateOf does not
+// affect this recomposition.
+fun MessageList(messages: List&lt;Message&gt;) {
+    Box {
+        val listState = rememberLazyListState()
+
+        LazyColumn(state = listState) {
+            // ...
+        }
+
+        // Show the button if the first visible item is past
+        // the first item. We use a remembered derived state to
+        // minimize unnecessary compositions
+        val showButton by remember {
+            derivedStateOf {
+                listState.firstVisibleItemIndex &gt; 0
+            }
+        }
+
+        AnimatedVisibility(visible = showButton) {
+            ScrollToTopButton()
+        }
+    }
+}</code></pre></figure>
+<p>在这段代码里，第一个可见项一变，firstVisibleItemIndex 就跟着变。滚动时它的值会变成 0、1、2、3、4、5……但只有在值大于 0 时才需要发生重组。这种更新频率的<strong>不匹配</strong>，正是 derivedStateOf 的好用例。</p>
+<h4>错误用法</h4>
+<p>一个常见的错误是：当你组合两个 Compose 状态对象时，以为因为自己在"派生状态"就该用 derivedStateOf。但这样做纯粹是<strong>额外的开销</strong>，完全没有必要：</p>
+<blockquote class="callout"><p><strong>警告</strong>：下面这段代码展示了 derivedStateOf 的错误用法，不要在你的项目里这样写。</p></blockquote>
+<figure class="code"><pre><code class="lang-kotlin">// DO NOT USE. Incorrect usage of derivedStateOf.
+var firstName by remember { mutableStateOf("") }
+var lastName by remember { mutableStateOf("") }
+
+val fullNameBad by remember { derivedStateOf { "$firstName $lastName" } } // This is bad!!!
+val fullNameCorrect = "$firstName $lastName" // This is correct</code></pre></figure>
+<p>在这段代码里，fullName 需要更新的频率和 firstName、lastName 一样高。因此并没有产生多余的重组，根本没必要用 derivedStateOf。</p>
+<h3>3.8 snapshotFlow：把 Compose 的 State 转换成 Flow</h3>
+<p>用 <strong>snapshotFlow</strong> 可以把 <strong>State&lt;T&gt;</strong> 对象转换成一个<strong>冷 Flow</strong>。snapshotFlow 在被收集时运行它的代码块，并把它读到的 State 对象的结果发射出去。当 snapshotFlow 块里读到的某个 State 对象发生变化、且新值与上一次发射的值<strong>不相等</strong>时，Flow 会把新值发射给收集器（行为类似于 Flow.distinctUntilChanged）。</p>
+<p>下面这个例子展示了一个附带效应：用户滚动越过列表第一项时，把这件事记录到分析服务：</p>
+<figure class="code"><pre><code class="lang-kotlin">val listState = rememberLazyListState()
+
+LazyColumn(state = listState) {
+    // ...
+}
+
+LaunchedEffect(listState) {
+    snapshotFlow { listState.firstVisibleItemIndex }
+        .map { index -&gt; index &gt; 0 }
+        .distinctUntilChanged()
+        .filter { it == true }
+        .collect {
+            MyAnalyticsService.sendScrolledPastFirstItemEvent()
+        }
+}</code></pre></figure>
+<p>上面代码里，listState.firstVisibleItemIndex 被转换成了 Flow，于是就能用上 Flow 各种强大操作符。</p>
+<h2 id="h-四-重启效应-Restarting-effects">四、重启效应（Restarting effects）</h2>
+<p>Compose 里有些效应——比如 LaunchedEffect、produceState、DisposableEffect——会接收<strong>可变数量</strong>的参数（键），用它们来取消正在运行的效应，并用新的键重新启动一个。</p>
+<p>这类 API 的典型形式是：</p>
+<figure class="code"><pre><code class="lang-text">EffectName(restartIfThisKeyChanges, orThisKey, orThisKey, ...) { block }</code></pre></figure>
+<p>因为这种行为有细微的差别，如果用于重启效应的参数选得不对，就会出问题：</p>
+<ul><li>效应重启得<strong>太不频繁</strong>，可能导致应用出 bug；</li><li>效应重启得<strong>太频繁</strong>，可能很耗性能。</li></ul>
+<p>经验法则：效应代码块里用到的可变、不可变变量，都应该作为参数传给效应 composable。除此之外，还能额外加参数来强制重启效应。如果某个变量的变化<strong>不应该</strong>导致效应重启，就应该用 <strong>rememberUpdatedState</strong> 把它包起来。如果某个变量被包在没有键的 remember 里、因此永远不会变，那就不必把它作为键传给效应。</p>
+<blockquote class="callout"><p><strong>要点</strong>：效应里用到的变量，应该作为效应 composable 的参数传入，或者使用 rememberUpdatedState。</p></blockquote>
+<p>在上面 DisposableEffect 的代码里，效应把代码块中用到的 lifecycleOwner 作为参数传入，因为它一旦变化，效应就应该重启。</p>
+<figure class="code"><pre><code class="lang-kotlin">@Composable
+fun HomeScreen(
+    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
+    onStart: () -&gt; Unit, // Send the 'started' analytics event
+    onStop: () -&gt; Unit // Send the 'stopped' analytics event
+) {
+    // These values never change in Composition
+    val currentOnStart by rememberUpdatedState(onStart)
+    val currentOnStop by rememberUpdatedState(onStop)
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event -&gt;
+            /* ... */
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+}</code></pre></figure>
+<p>currentOnStart 和 currentOnStop 不需要作为 DisposableEffect 的键，因为用了 rememberUpdatedState 之后，它们在 Composition 中永远不会变。如果你不把 lifecycleOwner 作为参数传入，它变了时 HomeScreen 会重组，但 DisposableEffect 不会被销毁和重启——问题就来了，因为从此之后用的是<strong>错误的 lifecycleOwner</strong>。</p>
+<h3>用常量作为键</h3>
+<p>可以用 true 这样的<strong>常量</strong>作为效应键，让效应跟随调用点的生命周期。它确实有正当用例（就像上面的 LaunchedEffect 示例），但用之前请三思，确认这就是你需要的。</p>
+<h2 id="h-延伸阅读">延伸阅读</h2>
+<ul><li><a href="https://developer.android.google.cn/develop/ui/compose/lifecycle" target="_blank" rel="noreferrer">Lifecycle of composables</a></li><li><a href="https://developer.android.google.cn/develop/ui/compose/state" target="_blank" rel="noreferrer">State and Jetpack Compose</a></li><li><a href="https://developer.android.google.cn/develop/ui/compose/mental-model" target="_blank" rel="noreferrer">Thinking in Compose</a></li></ul>
+    </article>
+    </main><aside><nav><div class="toc-title">本篇大纲</div>
+      <a href="#h-一-什么是附带效应">一、什么是附带效应</a>
+      <a href="#h-二-状态与效应的使用场景">二、状态与效应的使用场景</a>
+      <a href="#h-三-各个-Effect-API">三、各个 Effect API</a>
+      <a href="#h-四-重启效应-Restarting-effects">四、重启效应（Restarting effects）</a>
+      <a href="#h-延伸阅读">延伸阅读</a>
+</nav></aside></div></body></html>
